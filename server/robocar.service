@@ -1,0 +1,15 @@
+[Unit]
+Description=RoboCar server (controller page, camera, car relay)
+After=network-online.target avahi-daemon.service
+Wants=network-online.target
+
+[Service]
+# `make pi` sets User= to your login on the Pi, which can use the camera.
+User=pi
+ExecStart=/opt/robocar/robocar-server -addr :80 -car robocar.local
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

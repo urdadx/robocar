@@ -19,15 +19,25 @@ class Motor {
   void write(float percent) {
     if (inverted_) percent = -percent;
     float magnitude = fminf(fabsf(percent), 100.0f);
-    int duty = magnitude < 1.0f ? 0 : MIN_DUTY + (255 - MIN_DUTY) * magnitude / 100.0f;
-    digitalWrite(dirA_, duty > 0 && percent > 0);
-    digitalWrite(dirB_, duty > 0 && percent < 0);
+    int direction = magnitude < 1.0f ? 0 : (percent > 0 ? 1 : -1);
+    int duty = direction == 0 ? 0 : MIN_DUTY + (255 - MIN_DUTY) * magnitude / 100.0f;
+
+    // Starting from a stop (or reversing) needs more torque than keeping a wheel turning.
+    uint32_t now = millis();
+    if (direction != 0 && direction != direction_) kickUntil_ = now + KICK_MS;
+    direction_ = direction;
+    if (direction != 0 && (int32_t)(kickUntil_ - now) > 0) duty = 255;
+
+    digitalWrite(dirA_, direction > 0);
+    digitalWrite(dirB_, direction < 0);
     ledcWrite(enable_, duty);
   }
 
  private:
   int enable_, dirA_, dirB_;
   bool inverted_;
+  int direction_ = 0;
+  uint32_t kickUntil_ = 0;
 };
 
 // Turns throttle/steer commands into ramped left/right motor output.
@@ -65,6 +75,9 @@ class Drive {
     left_.write(outLeft_);
     right_.write(outRight_);
   }
+
+  float left() const { return outLeft_; }
+  float right() const { return outRight_; }
 
  private:
   static float approach(float current, float target, float step) {

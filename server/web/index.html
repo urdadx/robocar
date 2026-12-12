@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>RoboCar</title>
+<link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Inter (SIL OFL 1.1, rsms.me/inter), served by the Pi so it works without internet. */
+  @font-face { font-family:"Inter"; src:url("/fonts/InterVariable.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap; }
+  :root {
+    --bg:#ffffff; --surface:#f5f5f2; --line:#ebebe6; --text:#1b1b1f; --muted:#7c7c84;
+    --y:#ffd43b; --y-hi:#ffe27a; --y-lo:#f4c419; --y-deep:#e5b300; --ink:#4d3d00; --ink-soft:#8a7322;
+    --ok:#22b062; --bad:#ef4433; --rev:#e8590c;
+    --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); }
+  body { font:500 15px/1.35 var(--font); color:var(--text); min-height:100dvh;
+    user-select:none; -webkit-user-select:none; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
+  button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button:focus-visible, input:focus-visible, #pad:focus-visible { outline:3px solid #2f6fe4; outline-offset:3px; }
+
+  .app { max-width:460px; margin:0 auto; padding:max(12px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:16px; }
+
+  /* ---------- video ---------- */
+  .video { position:relative; aspect-ratio:4/3; border-radius:22px; overflow:hidden; background:#111114;
+    box-shadow:0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.12); isolation:isolate; }
+  .video video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .4s; background:#111114; }
+  .video.live video { opacity:1; }
+  .video .empty { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:10px; color:#d8d8de; text-align:center; }
+  .video.live .empty { display:none; }
+  .empty .spin { width:26px; height:26px; border-radius:50%; border:3px solid rgba(255,255,255,.18); border-top-color:var(--y); animation:spin .9s linear infinite; }
+  .empty b { font-size:14px; font-weight:700; }
+  .empty span { font-size:12px; color:#8e8e98; }
+  .overlay { position:absolute; inset:0; padding:10px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; z-index:2; }
+  .chip { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 10px; border-radius:999px; background:rgba(15,15,18,.55);
+    color:#fff; font-size:12px; font-weight:700; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-variant-numeric:tabular-nums; }
+  .chip i { width:7px; height:7px; border-radius:50%; background:#9a9aa3; }
+  .video.live .rec i { background:var(--bad); animation:blink 1.2s steps(2) infinite; }
+  .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:3; }
+  .flash.go { animation:flash .45s ease-out; }
+  .video::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 0 transparent; transition:box-shadow .15s; }
+  .video.moving::after { box-shadow:inset 0 0 0 3px var(--y); }
+
+  /* ---------- controller card ---------- */
+  .pad-card { position:relative; border-radius:30px; padding:44px 20px 18px;
+    background:linear-gradient(180deg, var(--y-hi), var(--y) 40%, var(--y) 80%, var(--y-lo));
+    box-shadow:inset 0 -4px 0 rgba(160,120,0,.18), 0 14px 30px rgba(230,180,0,.28); }
+  .tab { position:absolute; top:10px; height:30px; padding:0 12px; border:0; border-radius:11px; background:var(--y-lo); color:var(--ink);
+    font-size:11px; font-weight:800; letter-spacing:.08em; display:inline-flex; align-items:center; gap:6px;
+    box-shadow:inset 0 2px 3px rgba(90,70,0,.16), 0 1px 0 rgba(255,255,255,.6); transition:background .1s, transform .1s; }
+  .tab:active { background:var(--y-deep); transform:translateY(1px); }
+  .tab svg { width:14px; height:14px; }
+  .tab.l { left:14px; } .tab.r { right:14px; }
+  .pad-row { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:18px; }
+  .stick { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .label { font-size:11px; font-weight:800; letter-spacing:.16em; color:var(--ink-soft); text-transform:uppercase; }
+
+  #pad { position:relative; width:min(46vw, 176px); aspect-ratio:1; border-radius:50%; touch-action:none; cursor:grab;
+    filter:drop-shadow(0 10px 14px rgba(120,90,0,.3)); }
+  #pad > svg { width:100%; height:100%; display:block; }
+  #knob { position:absolute; left:50%; top:50%; width:44%; aspect-ratio:1; margin:-22%; pointer-events:none;
+    transition:transform .14s cubic-bezier(.3,1.5,.6,1); filter:drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+  #knob svg { width:100%; height:100%; display:block; }
+  #pad.active { cursor:grabbing; }
+  #pad.active #knob { transition:none; }
+
+  .wheels { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .bars { display:flex; gap:22px; }
+  .bar { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .track { position:relative; width:22px; height:118px; border-radius:11px; background:rgba(90,70,0,.12);
+    box-shadow:inset 0 2px 3px rgba(90,70,0,.12); overflow:hidden; }
+  .track::after { content:""; position:absolute; left:3px; right:3px; top:50%; height:2px; margin-top:-1px; background:rgba(90,70,0,.25); border-radius:1px; }
+  .fill { position:absolute; left:0; right:0; top:50%; height:0; background:var(--text); transition:height .08s, top .08s, background .15s; }
+  .fill.rev { background:var(--rev); }
+  .bar b { font-size:13px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; min-width:4ch; text-align:center; }
+  .bar small { font-size:10px; font-weight:800; letter-spacing:.14em; color:var(--ink-soft); }
+
+  /* ---------- speed ---------- */
+  .speed { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px 16px; border-radius:20px; background:var(--surface); }
+  .speed .ic { width:22px; height:22px; color:var(--muted); }
+  .speed-head { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:baseline; margin-bottom:-4px; }
+  .speed-head span { font-size:13px; font-weight:700; color:var(--muted); }
+  .speed-head b { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:32px; background:none; margin:0; touch-action:pan-x; }
+  input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(90deg, var(--y-lo) var(--fill,60%), #dcdcd6 var(--fill,60%)); }
+  input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:linear-gradient(90deg, var(--y-lo) var(--fill,60%), #dcdcd6 var(--fill,60%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:-9px; border-radius:50%; background:#fff; border:0;
+    box-shadow:0 2px 6px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.04); }
+  input[type=range]::-moz-range-thumb { width:26px; height:26px; border-radius:50%; background:#fff; border:0; box-shadow:0 2px 6px rgba(0,0,0,.22); }
+
+  .keys { text-align:center; font-size:12px; color:var(--muted); margin:0; }
+  .keys kbd { font:700 11px/1 var(--font); padding:3px 6px; border-radius:6px; background:var(--surface); border:1px solid var(--line); }
+  @media (hover:none) { .keys { display:none; } }
+
+  /* ---------- landscape phone: video left, controls right ---------- */
+  @media (orientation:landscape) and (max-height:560px) {
+    .app { max-width:none; height:100dvh; padding:10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+      display:grid; grid-template:"video pad" 1fr "video speed" auto / 1fr minmax(300px, 38%); gap:12px; }
+    .keys { display:none; }
+    .video { grid-area:video; aspect-ratio:auto; height:100%; }
+    .pad-card { grid-area:pad; align-self:stretch; display:grid; align-content:center; padding:40px 16px 12px; }
+    .speed { grid-area:speed; padding:8px 14px; }
+    #pad { width:min(22vw, 44dvh, 170px); }
+    .track { height:min(96px, 26dvh); }
+  }
+
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes blink { 50% { opacity:.3; } }
+  @keyframes flash { from { opacity:.85; } to { opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; transition:none !important; } }
+</style>
+<script>
+// One WebSocket to the Pi carries everything: joystick commands go up (~10 a second while
+// driving), status comes down whenever it changes. Video is separate, over WebRTC.
+window.robocar = (() => {
+  let ws, throttle = 0, steer = 0, active = false, topSpeed = 70;
+  const $ = id => document.getElementById(id);
+  const send = t => { if (ws && ws.readyState === 1) ws.send(t); };
+  const buzz = ms => navigator.vibrate && navigator.vibrate(ms);
+
+  function connect() {
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.type === 'status') render(m);
+    };
+    ws.onclose = () => { render(offline); setTimeout(connect, 1000); };
+  }
+
+  // Put the Pi's status on the page.
+  const offline = { car: { online: false }, cam: { online: false } };
+  function render({ car, cam }) {
+    $('liveTxt').textContent = cam.online ? 'LIVE' : 'NO VIDEO';
+    $('carChip').textContent = car.online ? `Car ${car.rtt} ms` : 'Car offline';
+  }
+
+  // Top speed: remembered on this device.
+  function initSpeed() {
+    const el = $('speed');
+    const apply = () => {
+      const v = +el.value;
+      topSpeed = v;
+      $('speedVal').textContent = v + '%';
+      el.style.setProperty('--fill', ((v - 20) / 80 * 100) + '%');
+      localStorage.setItem('robocar.speed', v);
+      setInput(throttle, steer);
+    };
+    el.value = localStorage.getItem('robocar.speed') || 70;
+    el.addEventListener('input', apply);
+    apply();
+  }
+
+  function command() { return [Math.round(throttle * topSpeed), Math.round(steer * topSpeed)]; }
+
+  // Same mixing as the car, so the wheel bars show what the motors will do.
+  function showWheels(t, s) {
+    let l = t + s, r = t - s;
+    const peak = Math.max(Math.abs(l), Math.abs(r));
+    if (peak > 100) { l = l * 100 / peak; r = r * 100 / peak; }
+    for (const [id, v] of [['L', l], ['R', r]]) {
+      const fill = $('fill' + id), h = Math.abs(v) / 2;
+      fill.style.height = h + '%';
+      fill.style.top = v >= 0 ? (50 - h) + '%' : '50%';
+      fill.classList.toggle('rev', v < 0);
+      $('val' + id).textContent = Math.round(v) + '%';
+    }
+    $('video').classList.toggle('moving', t !== 0 || s !== 0);
+  }
+
+  function setInput(t, s) {
+    const was = active;
+    throttle = t; steer = s; active = t !== 0 || s !== 0;
+    const [ct, cs] = command();
+    showWheels(ct, cs);
+    if (active) send(`drive ${ct} ${cs}`); else if (was) send('stop');
+  }
+
+  // Keep sending while driving so the car's 400 ms safety stop never trips.
+  setInterval(() => { if (active) { const [ct, cs] = command(); send(`drive ${ct} ${cs}`); } }, 100);
+
+  function initPad() {
+    const pad = $('pad'), knob = $('knob');
+    const moveKnob = (x, y) => { knob.style.transform = `translate(${x}px, ${y}px)`; };
+    function fromPointer(e) {
+      const r = pad.getBoundingClientRect(), radius = r.width / 2 - knob.offsetWidth / 4;
+      let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(x, y);
+      if (d > radius) { x *= radius / d; y *= radius / d; }
+      moveKnob(x, y);
+      let t = -y / radius, s = x / radius;
+      // Snap to straight lines near the axes so a slightly off-center thumb doesn't stall one wheel.
+      const angle = Math.atan2(Math.abs(x), Math.abs(y)), snap = 0.2;
+      if (angle < snap) s = 0;
+      if (angle > Math.PI / 2 - snap) t = 0;
+      const dead = 0.08;
+      setInput(Math.abs(t) < dead ? 0 : t, Math.abs(s) < dead ? 0 : s);
+    }
+    const release = () => { pad.classList.remove('active'); moveKnob(0, 0); setInput(0, 0); };
+    pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {} pad.classList.add('active'); buzz(8); fromPointer(e); });
+    pad.addEventListener('pointermove', e => { if (pad.classList.contains('active')) fromPointer(e); });
+    pad.addEventListener('pointerup', release);
+    pad.addEventListener('pointercancel', release);
+
+    const held = new Set();
+    const map = { ArrowUp:'f', w:'f', ArrowDown:'b', s:'b', ArrowLeft:'l', a:'l', ArrowRight:'r', d:'r' };
+    const keyOf = e => map[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    const fromKeys = () => setInput((held.has('f') ? 1 : 0) - (held.has('b') ? 1 : 0), (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0));
+    document.addEventListener('keydown', e => {
+      if (e.target.matches('input')) return;
+      if (e.key === ' ') { e.preventDefault(); held.clear(); release(); send('stop'); return; }
+      const k = keyOf(e); if (!k) return;
+      e.preventDefault(); held.add(k); fromKeys();
+    });
+    document.addEventListener('keyup', e => { const k = keyOf(e); if (k) { held.delete(k); fromKeys(); } });
+    const stopAll = () => { held.clear(); release(); send('stop'); };
+    window.addEventListener('blur', stopAll);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+  }
+
+  // Camera over WebRTC: post an offer to the Pi, get its answer back, play the track.
+  // Reconnects on its own if the link drops.
+  function initVideo() {
+    const box = $('video'), el = $('cam');
+    let pc, retry;
+
+    async function start() {
+      clearTimeout(retry);
+      if (pc) pc.close();
+      const mine = pc = new RTCPeerConnection();
+      const tr = pc.addTransceiver('video', { direction: 'recvonly' });
+      // Play frames as soon as they arrive instead of building up a smoothing buffer.
+      if ('jitterBufferTarget' in tr.receiver) tr.receiver.jitterBufferTarget = 0;
+      else if ('playoutDelayHint' in tr.receiver) tr.receiver.playoutDelayHint = 0;
+      pc.ontrack = e => { el.srcObject = new MediaStream([e.track]); el.play().catch(() => {}); };
+      pc.onconnectionstatechange = () => {
+        // Ignore the old connection being closed when we replace it.
+        if (mine === pc && ['failed', 'disconnected', 'closed'].includes(pc.connectionState)) again();
+      };
+      try {
+        await pc.setLocalDescription(await pc.createOffer());
+        // Wait for our network candidates so the offer is complete (fast on a LAN).
+        await new Promise(done => {
+          if (pc.iceGatheringState === 'complete') return done();
+          pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done());
+          setTimeout(done, 1500);
+        });
+        const res = await fetch('/webrtc', { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
+        if (!res.ok) throw new Error(await res.text());
+        await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() });
+      } catch (err) { console.warn('video:', err); again(); }
+    }
+    function again() { box.classList.remove('live'); clearTimeout(retry); retry = setTimeout(start, 2000); }
+
+    el.addEventListener('playing', () => box.classList.add('live'));
+    start();
+  }
+
+  // Save the frame on screen as a JPEG.
+  function snapshot() {
+    const el = $('cam');
+    if (!el.videoWidth) return;
+    buzz(10);
+    const flash = $('flash'); flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+    const c = document.createElement('canvas');
+    c.width = el.videoWidth; c.height = el.videoHeight;
+    c.getContext('2d').drawImage(el, 0, 0);
+    c.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `robocar-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/jpeg', 0.92);
+  }
+
+  function fullscreen() {
+    buzz(8);
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+
+  document.addEventListener('DOMContentLoaded', () => { initPad(); initSpeed(); initVideo(); connect(); });
+  return { snapshot, fullscreen };
+})();
+</script>
+</head>
+<body>
+<!-- Joystick art: Kenney "Mobile Controls" (CC0), www.kenney.nl. Kept in the DOM, not display:none, so gradients render. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gPad" gradientUnits="userSpaceOnUse" x1="-819.2" x2="819.2" gradientTransform="matrix(0 0.078125 -0.078125 0 64 64)"><stop offset="0" stop-color="#333341"/><stop offset="1" stop-color="#1E1E23"/></linearGradient>
+    <linearGradient id="gNub0" gradientUnits="userSpaceOnUse" x1="-819.2" x2="819.2" gradientTransform="matrix(0 0.0390625 -0.0390625 0 32 32)"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E2D2"/></linearGradient>
+    <linearGradient id="gNub1" gradientUnits="userSpaceOnUse" x1="-819.2" x2="819.2" gradientTransform="matrix(0 -0.0390625 -0.0390625 0 32 32)"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E2D2"/></linearGradient>
+  </defs>
+</svg>
+
+<main class="app">
+
+  <section class="video" id="video">
+    <video id="cam" autoplay muted playsinline disablepictureinpicture aria-label="Live view from the car's camera"></video>
+    <div class="empty"><span class="spin"></span><b>Waiting for the camera</b><span>The Pi starts it when you open this page</span></div>
+    <div class="overlay">
+      <span class="chip rec"><i></i><span id="liveTxt">NO VIDEO</span></span>
+      <span class="chip" id="carChip">Car offline</span>
+    </div>
+    <div class="flash" id="flash"></div>
+  </section>
+
+  <section class="pad-card" aria-label="Controller">
+    <button class="tab l" type="button" onclick="robocar.snapshot()" title="Save a photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9Zm3 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>PHOTO</button>
+    <button class="tab r" type="button" onclick="robocar.fullscreen()" title="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>FULL</button>
+
+    <div class="pad-row">
+      <div class="stick">
+        <div id="pad" tabindex="0" role="application" aria-label="Drive joystick. Arrow keys or W A S D also drive; Space stops.">
+          <svg viewBox="0 0 128 128" aria-hidden="true">
+            <path fill="url(#gPad)" d="M128 64Q128 90.5 109.25 109.25 90.5 128 64 128 37.5 128 18.75 109.25 7.45 97.95 2.95 83.8 0 74.5 0 64 0 53.5 2.95 44.2 7.45 30.05 18.75 18.75 37.5 0 64 0 90.5 0 109.25 18.75 128 37.5 128 64M105 23Q88 6 64 6 40 6 23 23 6 40 6 64 6 88 23 105 40 122 64 122 88 122 105 105 122 88 122 64 122 40 105 23"/>
+            <path fill="#1E1E23" stroke="#151519" d="M105 23Q122 40 122 64 122 88 105 105 88 122 64 122 40 122 23 105 6 88 6 64 6 40 23 23 40 6 64 6 88 6 105 23"/>
+            <g fill="#3a3a48"><path d="M59 106h10l-5 7z"/><path d="M59 22h10l-5-7z"/><path d="M22 59v10l-7-5z"/><path d="M106 59v10l7-5z"/></g>
+          </svg>
+          <div id="knob">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <path fill="url(#gNub0)" d="M32 61Q44 61 52.5 52.5 61 44 61 32 61 20 52.5 11.5 44 3 32 3 20 3 11.5 11.5 3 20 3 32 3 44 11.5 52.5 20 61 32 61M64 32Q64 45.25 54.6 54.6 45.25 64 32 64 18.75 64 9.35 54.6 0 45.25 0 32 0 18.75 9.35 9.35 18.75 0 32 0 45.25 0 54.6 9.35 64 18.75 64 32"/>
+              <path fill="url(#gNub1)" stroke="#fff" d="M32 61Q20 61 11.5 52.5 3 44 3 32 3 20 11.5 11.5 20 3 32 3 44 3 52.5 11.5 61 20 61 32 61 44 52.5 52.5 44 61 32 61"/>
+            </svg>
+          </div>
+        </div>
+        <span class="label">Drive</span>
+      </div>
+
+      <div class="wheels" aria-label="Wheel power">
+        <div class="bars">
+          <div class="bar"><b id="valL">0%</b><div class="track"><div class="fill" id="fillL"></div></div><small>LEFT</small></div>
+          <div class="bar"><b id="valR">0%</b><div class="track"><div class="fill" id="fillR"></div></div><small>RIGHT</small></div>
+        </div>
+        <span class="label">Wheels</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="speed">
+    <div class="speed-head"><span>Top speed</span><b id="speedVal">70%</b></div>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 6c-4.4 0-8 3-8 6.5V15h2v2h2v-2h8v2h2v-2h2v-2.5C20 9 16.4 6 12 6Zm0 2c2.7 0 5 1.6 5.8 3.8H6.2C7 9.6 9.3 8 12 8Z"/></svg>
+    <input type="range" id="speed" min="20" max="100" step="5" value="70" aria-label="Top speed">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m13 2-9 12h6l-1 8 9-12h-6l1-8Z"/></svg>
+  </section>
+
+  <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive &middot; <kbd>Space</kbd> to stop</p>
+</main>
+</body>
+</html>

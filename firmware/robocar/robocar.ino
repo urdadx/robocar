@@ -38,9 +38,9 @@ AsyncWebSocket ws("/ws");
 volatile uint32_t lastCommandAt = 0;
 
 void handleCommand(AsyncWebSocketClient *client, const char *line) {
-  float throttle, steer;
+  long throttle, steer;
   unsigned long n;
-  if (sscanf(line, "drive %f %f", &throttle, &steer) == 2) {
+  if (sscanf(line, "drive %ld %ld", &throttle, &steer) == 2) {
     lastCommandAt = millis();
     drive.set(throttle, steer);
   } else if (strcmp(line, "stop") == 0) {
@@ -48,6 +48,7 @@ void handleCommand(AsyncWebSocketClient *client, const char *line) {
   } else if (sscanf(line, "ping %lu", &n) == 1) {
     client->printf("pong %lu", n);
   } else {
+    Serial.printf("Unknown command: %s\n", line);
     client->text("error unknown command");
   }
 }
@@ -139,6 +140,15 @@ void loop() {
   if ((int32_t)(now - lastCommandAt) > (int32_t)COMMAND_TIMEOUT_MS) drive.stop();
   drive.update((now - lastUpdate) / 1000.0f);
   lastUpdate = now;
+
+  static uint32_t lastLog = 0;
+  static bool wasMoving = false;
+  bool moving = drive.left() != 0 || drive.right() != 0;
+  if ((moving || wasMoving) && now - lastLog >= 250) {
+    Serial.printf("motors L=%.0f%% R=%.0f%%\n", drive.left(), drive.right());
+    lastLog = now;
+    wasMoving = moving;
+  }
 
   digitalWrite(PIN_LED, ws.count() > 0);
   ws.cleanupClients();

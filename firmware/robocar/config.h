@@ -17,10 +17,13 @@ constexpr bool INVERT_RIGHT = false;
 // Set true if the left motor is wired to OUT3/OUT4 instead of OUT1/OUT2.
 constexpr bool SWAP_SIDES = false;
 
-constexpr int PWM_FREQ_HZ = 1000;
+// Low frequency gives small motors more torque at part power through the L298N.
+constexpr int PWM_FREQ_HZ = 300;
 constexpr int PWM_BITS = 8;
-// Lowest duty (0-255) that still moves the car on the floor. Tune after the first drive.
-constexpr int MIN_DUTY = 90;
+// Lowest duty (0-255) that still moves the car on the floor. Raise it if wheels hum but stall.
+constexpr int MIN_DUTY = 160;
+// Full power for this long whenever a wheel starts from a stop or reverses.
+constexpr uint32_t KICK_MS = 80;
 // Max change in motor output, in percent per second. Softens current spikes on the AA pack.
 constexpr float RAMP_PER_SEC = 600.0f;
 // Motors stop if no command arrives for this long.
