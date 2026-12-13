@@ -10,3 +10,6 @@ build/
 
 # Go build output
 server/server
+
+# Roguepunk is a personal-use demo font: keep it out of the public repo.
+server/web/fonts/Roguepunk.ttf

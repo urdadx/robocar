@@ -36,4 +36,4 @@ Tuning is in [`firmware/robocar/config.h`](firmware/robocar/config.h).
 
 ## Credits
 
-Joystick art: [Kenney](https://kenney.nl/assets/mobile-controls) (CC0). Font: [Inter](https://rsms.me/inter/) (SIL OFL). Icons: [Solar](https://icones.js.org/collection/solar) by 480 Design (CC BY 4.0).
+Joystick art: [Kenney](https://kenney.nl/assets/mobile-controls) (CC0). Font: [Inter](https://rsms.me/inter/) (SIL OFL); title font [Roguepunk](https://www.fontspace.com/roguepunk-font-f170439) (personal use, not included: put it at `server/web/fonts/Roguepunk.ttf`). Icons: [Solar](https://icones.js.org/collection/solar) by 480 Design (CC BY 4.0).

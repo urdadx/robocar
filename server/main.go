@@ -66,7 +66,7 @@ func main() {
 
 	web, _ := fs.Sub(webFS, "web")
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(web))
+	mux.Handle("GET /", withCaching(http.FileServerFS(web)))
 	mux.HandleFunc("GET /ws", socketHandler(car, cam))
 	mux.HandleFunc("POST /webrtc", video.offerHandler)
 
@@ -178,4 +178,17 @@ func cpuTemp() float64 {
 		return 0
 	}
 	return float64(milli/100) / 10
+}
+
+// withCaching lets phones keep the fonts for a year (they never change under the same name),
+// while the page itself is always checked so a new deploy shows up on the next load.
+func withCaching(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/fonts/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		next.ServeHTTP(w, r)
+	})
 }

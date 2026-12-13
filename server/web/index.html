@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="RoboCar">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>RoboCar</title>
@@ -9,6 +13,7 @@
 <style>
   /* Inter (SIL OFL 1.1, rsms.me/inter), served by the Pi so it works without internet. */
   @font-face { font-family:"Inter"; src:url("/fonts/InterVariable.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap; }
+  @font-face { font-family:"Roguepunk"; src:url("/fonts/Roguepunk.ttf") format("truetype"); font-display:swap; }
   :root {
     --bg:#ffffff; --surface:#f5f5f2; --line:#ebebe6; --text:#1b1b1f; --muted:#7c7c84;
     --y:#ffd43b; --y-hi:#ffe27a; --y-lo:#f4c419; --y-deep:#e5b300; --ink:#4d3d00; --ink-soft:#8a7322;
@@ -22,11 +27,14 @@
   button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   button:focus-visible, input:focus-visible, #pad:focus-visible { outline:3px solid #2f6fe4; outline-offset:3px; }
 
-  .app { max-width:460px; margin:0 auto; padding:max(12px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
-    display:flex; flex-direction:column; gap:16px; }
+  /* The page fills the screen: the video grows into spare height (up to square, so the 4:3 feed
+     isn't cropped much), and the controller and dock sit at the bottom. */
+  .app { --w:min(100vw - 32px, 428px); max-width:460px; min-height:100dvh; margin:0 auto;
+    padding:max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:14px; }
 
   /* ---------- video ---------- */
-  .video { position:relative; aspect-ratio:4/3; border-radius:22px; overflow:hidden; background:#111114;
+  .video { position:relative; flex:6 1 auto; min-height:calc(var(--w) * .75); max-height:var(--w); border-radius:22px; overflow:hidden; background:#111114;
     box-shadow:0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.12); isolation:isolate; }
   .video video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .4s; background:#111114; }
   .video.live video { opacity:1; }
@@ -35,30 +43,34 @@
   .empty .spin { width:26px; height:26px; border-radius:50%; border:3px solid rgba(255,255,255,.18); border-top-color:var(--y); animation:spin .9s linear infinite; }
   .empty b { font-size:14px; font-weight:700; }
   .empty span { font-size:12px; color:#8e8e98; }
-  .overlay { position:absolute; inset:0; padding:10px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; z-index:2; }
+  .overlay { position:absolute; inset:0; padding:20px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; z-index:2; }
   .chip { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 10px; border-radius:999px; background:rgba(15,15,18,.55);
     color:#fff; font-size:12px; font-weight:700; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-variant-numeric:tabular-nums; }
   .chip i { width:7px; height:7px; border-radius:50%; background:#9a9aa3; }
   .video.live .rec i { background:var(--bad); animation:blink 1.2s steps(2) infinite; }
   /* Link to the car as signal bars: 4 = fast, fewer as it slows; one red bar when offline. */
-  .sig-chip { padding:0 9px; }
-  .sig { display:inline-flex; align-items:flex-end; gap:2px; height:12px; }
-  .sig b { width:3px; border-radius:1px; background:rgba(255,255,255,.25); transition:background .2s; }
-  .sig b:nth-child(1) { height:4px; } .sig b:nth-child(2) { height:6px; } .sig b:nth-child(3) { height:9px; } .sig b:nth-child(4) { height:12px; }
+  .sig-chip { padding:0 10px; }
+  .sig { display:inline-flex; align-items:flex-end; gap:2.5px; height:15px; }
+  .sig b { width:4px; border-radius:1.5px; background:rgba(255,255,255,.18); transition:background .2s; }
+  .sig b:nth-child(1) { height:5px; } .sig b:nth-child(2) { height:8px; } .sig b:nth-child(3) { height:11px; } .sig b:nth-child(4) { height:15px; }
   .sig-chip[data-bars="1"] .sig b:nth-child(-n+1),
   .sig-chip[data-bars="2"] .sig b:nth-child(-n+2),
   .sig-chip[data-bars="3"] .sig b:nth-child(-n+3),
-  .sig-chip[data-bars="4"] .sig b { background:#fff; }
-  .sig-chip[data-bars="1"] .sig b:first-child { background:var(--y); }
-  .sig-chip.off .sig b:first-child { background:var(--bad); }
+  .sig-chip[data-bars="4"] .sig b { background:var(--bar); box-shadow:0 0 6px var(--bar); }
+  /* Colour shows how good the link to the car is: green, yellow, orange; red when not connected. */
+  .sig-chip[data-bars="4"], .sig-chip[data-bars="3"] { --bar:#51cf66; }
+  .sig-chip[data-bars="2"] { --bar:#ffd43b; }
+  .sig-chip[data-bars="1"] { --bar:#ff922b; }
+  .sig-chip.off { --bar:#ff4d4d; }
+  .sig-chip.off .sig b:first-child { background:#ff4d4d; box-shadow:0 0 6px #ff4d4d; }
 
   .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:3; }
   .flash.go { animation:flash .45s ease-out; }
-  .video::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 3px var(--y); }
+  .video::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 12px #111114; }
 
   /* ---------- controller card ---------- */
   /* Glossy yellow plastic: top lip highlight, darker bottom edge for thickness, soft sheen. */
-  .pad-card { position:relative; border-radius:30px; padding:46px 20px 20px; isolation:isolate;
+  .pad-card { position:relative; flex:1 0 auto; display:flex; flex-direction:column; justify-content:center; border-radius:30px; padding:46px 20px 20px; isolation:isolate;
     background:
       radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
       linear-gradient(180deg, #ffe066 0%, var(--y) 45%, #fcc419 85%, #f2b705 100%);
@@ -68,12 +80,94 @@
       0 2px 0 #e0a800, 0 16px 28px rgba(214,160,0,.32); }
   .pad-card::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
     background:radial-gradient(ellipse 75% 38% at 50% 2%, rgba(255,255,255,.5), rgba(255,255,255,0) 72%); }
-  .photo { position:absolute; top:12px; left:14px; width:38px; height:38px; border:0; border-radius:50%; color:var(--ink); display:grid; place-items:center;
+  .photo, .round { position:relative; flex:none; width:38px; height:38px; border:0; border-radius:50%; color:var(--ink); display:grid; place-items:center;
     background:radial-gradient(circle at 35% 25%, #fff3b0, #ffd43b 45%, #f0b400 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -3px 4px rgba(150,100,0,.3), 0 2px 0 #d29a00, 0 4px 8px rgba(150,100,0,.3);
     transition:transform .08s, box-shadow .08s; -webkit-tap-highlight-color:transparent; }
-  .photo:active { transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 3px rgba(150,100,0,.3), 0 0 0 #d29a00, 0 1px 3px rgba(150,100,0,.3); }
-  .photo svg { width:19px; height:19px; }
+  .photo:active, .round:active { transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 3px rgba(150,100,0,.3), 0 0 0 #d29a00, 0 1px 3px rgba(150,100,0,.3); }
+  .photo svg, .round svg { display:block; width:19px; height:19px; }
+  .photo { position:absolute; top:12px; left:14px; }
+  /* Top bar: bare black icons either side of the ROBOCAR title, moulded into the plastic. */
+  .topbar { display:flex; justify-content:center; }
+  /* Gallery and settings under the controller. */
+  /* Dock: glossy dark bar with gallery and settings either side of live readouts. */
+  .dock { flex:none; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; padding:8px; border-radius:24px;
+    background:linear-gradient(180deg, #34343c, #1a1a1f);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.12), inset 0 -3px 0 rgba(0,0,0,.4), 0 10px 22px rgba(0,0,0,.18); }
+  .dock .count { top:-4px; right:-4px; box-shadow:0 0 0 2px #26262c, 0 2px 4px rgba(0,0,0,.3); }
+  .readouts { display:grid; grid-template-columns:repeat(3, 1fr); height:42px; border-radius:14px; background:#0e0e11;
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.07); }
+  .readouts div { display:grid; place-content:center; text-align:center; gap:1px; }
+  .readouts div + div { border-left:1px solid rgba(255,255,255,.06); }
+  .readouts small { font-size:8.5px; font-weight:800; letter-spacing:.16em; color:#6b6b76; }
+  .readouts b { font-size:14px; font-weight:800; color:#e9e9ee; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .readouts b i { font-style:normal; font-size:10px; font-weight:700; color:#8d8d98; margin-left:1px; }
+  .readouts b.ok { color:#69db7c; } .readouts b.warn { color:#ffd43b; } .readouts b.bad { color:#ff6b6b; }
+  /* Title in Roguepunk (a personal-use font, not in git); a heavy italic Inter stands in if it's missing. */
+  .brand { margin:0; text-align:center; font:400 40px/1 "Roguepunk", var(--font); color:#111114; }
+
+
+  /* Cross (D-pad) controls: dark plastic cross, the pressed arms light their arrows. */
+  #dpad { position:relative; display:none; margin:16px; width:min(38vw, 144px); aspect-ratio:1; touch-action:none; cursor:pointer;
+    filter:drop-shadow(0 8px 10px rgba(120,90,0,.35)); }
+  .mode-cross #pad { display:none; }
+  .mode-cross #dpad { display:block; }
+  #dpad .arm { position:absolute; border-radius:12px; background:linear-gradient(180deg, #3a3a44, #1d1d22);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.14), inset 0 -3px 0 rgba(0,0,0,.45); }
+  #dpad .v { left:34%; right:34%; top:2%; bottom:2%; }
+  #dpad .h { top:34%; bottom:34%; left:2%; right:2%; }
+  #dpad .hub { position:absolute; left:50%; top:50%; width:20%; aspect-ratio:1; transform:translate(-50%, -50%); border-radius:50%;
+    background:radial-gradient(circle at 50% 35%, #141418, #2c2c33); box-shadow:inset 0 2px 3px rgba(0,0,0,.6); }
+  #dpad svg { position:absolute; inset:0; width:100%; height:100%; }
+  #dpad path { fill:#4a4a56; transition:fill .06s; }
+  #dpad.u .aU, #dpad.d .aD, #dpad.l .aL, #dpad.r .aR { fill:var(--y); }
+  #dpad.u .v, #dpad.d .v, #dpad.l .h, #dpad.r .h { background:linear-gradient(180deg, #2c2c34, #17171b); }
+
+  /* Photo count on the gallery button; it bounces when a new photo lands. */
+  .count { position:absolute; top:-5px; right:-5px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; display:grid; place-items:center;
+    font-size:10.5px; font-weight:800; color:#fff; background:#e03131; box-shadow:0 0 0 2px #ffd43b, 0 2px 4px rgba(0,0,0,.25); font-variant-numeric:tabular-nums; }
+  .count:empty { display:none; }
+  .count.bump { animation:bump .35s cubic-bezier(.3,1.8,.6,1); }
+  @keyframes bump { 40% { transform:scale(1.35); } }
+
+  /* ---------- gallery drawer ---------- */
+  .scrim { position:fixed; inset:0; z-index:20; background:rgba(20,18,10,.35); opacity:0; pointer-events:none; transition:opacity .25s; }
+  .drawer { position:fixed; left:0; right:0; bottom:0; z-index:21; max-width:520px; margin:0 auto; max-height:78dvh; display:flex; flex-direction:column;
+    padding:8px 16px calc(16px + env(safe-area-inset-bottom)); border-radius:26px 26px 0 0;
+    background:linear-gradient(180deg, #ffffff, #f1f1ec); box-shadow:inset 0 1.5px 0 #fff, 0 -10px 30px rgba(0,0,0,.18);
+    transform:translateY(105%); transition:transform .32s cubic-bezier(.2,.9,.3,1); }
+  .scrim.open { opacity:1; pointer-events:auto; }
+  .drawer.open { transform:none; }
+  .grip { width:40px; height:5px; border-radius:3px; background:#d6d6cf; margin:2px auto 10px; flex:none; }
+  /* The grip and title row are the handle for swiping the drawer down to close it. */
+  .grip, .drawer-head { touch-action:none; cursor:grab; }
+  .drawer.dragging { transition:none; }
+  .drawer-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex:none; }
+  .drawer-head b { font-size:17px; font-weight:800; }
+  .drawer-head small { font-size:13px; font-weight:600; color:var(--muted); margin-left:6px; }
+  .icon-btn { width:36px; height:36px; border:0; border-radius:50%; display:grid; place-items:center; color:#55555e; background:#ebebe5;
+    box-shadow:inset 0 1px 0 #fff, 0 1px 0 #d0d0c8; -webkit-tap-highlight-color:transparent; }
+  .icon-btn:active { transform:translateY(1px); }
+  .icon-btn[hidden] { display:grid; visibility:hidden; }
+  .icon-btn svg { width:20px; height:20px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; overflow-y:auto; padding:2px; min-height:120px; }
+  .grid button { padding:0; border:0; border-radius:12px; overflow:hidden; aspect-ratio:4 / 3; background:#ddd;
+    box-shadow:0 0 0 1px rgba(0,0,0,.06), 0 2px 6px rgba(0,0,0,.1); }
+  .grid img { width:100%; height:100%; object-fit:cover; display:block; }
+  .grid-empty { grid-column:1 / -1; align-self:center; text-align:center; color:var(--muted); font-size:14px; padding:24px 12px; }
+  .grid-empty b { display:block; color:var(--text); font-size:15px; margin-bottom:4px; }
+  /* Full-size view inside the drawer. */
+  .viewer { display:none; flex-direction:column; gap:12px; min-height:0; }
+  .drawer.viewing .grid { display:none; }
+  .drawer.viewing .viewer { display:flex; }
+  .viewer img { width:100%; max-height:52dvh; object-fit:contain; border-radius:14px; background:#111; }
+  .viewer-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .pill { height:44px; border:0; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font:inherit; font-weight:700; font-size:14px;
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8), inset 0 -3px 0 rgba(0,0,0,.1), 0 2px 5px rgba(0,0,0,.12); -webkit-tap-highlight-color:transparent; }
+  .pill:active { transform:translateY(1px); }
+  .pill svg { width:18px; height:18px; }
+  .pill.save { color:var(--ink); background:linear-gradient(180deg, #ffe066, #fcc419); }
+  .pill.del { color:#c92a2a; background:linear-gradient(180deg, #fff, #f1f1ec); }
   .pad-row { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:18px; }
   .stick { display:flex; justify-content:center; }
 
@@ -109,6 +203,25 @@
   .bar small { font-size:8.5px; font-weight:800; letter-spacing:.1em; color:rgba(255,255,255,.45); }
 
   /* ---------- speed ---------- */
+  .settings-body { overflow-y:auto; display:grid; gap:10px; padding:2px; }
+  .setting { display:grid; gap:10px; padding:14px 16px 16px; border-radius:22px; background:linear-gradient(180deg, #ffffff, #efefea);
+    box-shadow:inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05), 0 8px 18px rgba(0,0,0,.07); }
+  .setting > span { font-size:13px; font-weight:700; color:var(--muted); }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; border-radius:15px; background:#e6e6df; box-shadow:inset 0 2px 3px rgba(0,0,0,.1); }
+  .seg button { height:40px; border:0; border-radius:11px; background:none; font-weight:700; font-size:14px; color:var(--muted); }
+  .seg button[aria-checked="true"] { color:var(--ink); background:linear-gradient(180deg, #ffe066, #fcc419);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.8), inset 0 -2px 0 rgba(170,120,0,.25), 0 2px 4px rgba(150,100,0,.25); }
+  /* On/off switch row (fullscreen). */
+  .setting.row { grid-template-columns:1fr auto; align-items:center; }
+  .switch { position:relative; width:52px; height:30px; padding:0; border:0; border-radius:15px; background:#dcdcd5;
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.15); transition:background .2s; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
+    background:linear-gradient(180deg, #fff, #ececE6); box-shadow:0 2px 4px rgba(0,0,0,.25); transition:transform .2s cubic-bezier(.3,1.4,.6,1); }
+  .switch[aria-checked="true"] { background:linear-gradient(180deg, #ffe066, #fcc419); box-shadow:inset 0 2px 3px rgba(150,100,0,.3); }
+  .switch[aria-checked="true"]::after { transform:translateX(22px); }
+  .switch:disabled { opacity:.45; }
+  .hint { margin:0 4px; font-size:12.5px; color:var(--muted); }
+  .hint:empty { display:none; }
   .speed { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:12px; padding:14px 16px 16px; border-radius:22px;
     background:linear-gradient(180deg, #ffffff, #efefea);
     box-shadow:inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05), 0 8px 18px rgba(0,0,0,.07); }
@@ -135,12 +248,15 @@
   /* ---------- landscape phone: video left, controls right ---------- */
   @media (orientation:landscape) and (max-height:560px) {
     .app { max-width:none; height:100dvh; padding:10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
-      display:grid; grid-template:"video pad" 1fr "video speed" auto / 1fr minmax(300px, 38%); gap:12px; }
+      display:grid; grid-template:"bar bar" auto "video pad" 1fr "video foot" auto / 1fr minmax(300px, 38%); gap:10px; }
+    .topbar { grid-area:bar; }
+    .dock { grid-area:foot; }
+    .app { min-height:0; }
     .keys { display:none; }
-    .video { grid-area:video; aspect-ratio:auto; height:100%; }
+    .video { grid-area:video; height:100%; min-height:0; max-height:none; }
     .pad-card { grid-area:pad; align-self:stretch; display:grid; align-content:center; padding:40px 16px 12px; }
-    .speed { grid-area:speed; padding:8px 14px; }
     #pad { width:min(22vw, 44dvh, 170px); }
+    #dpad { width:min(18vw, 36dvh, 140px); }
     .gauge { height:min(100px, 28dvh); }
   }
 
@@ -172,7 +288,11 @@ window.robocar = (() => {
 
   // Put the Pi's status on the page.
   const bars = rtt => rtt <= 20 ? 4 : rtt <= 60 ? 3 : rtt <= 150 ? 2 : 1;
-  function render({ car, cam }) {
+  function render({ car, cam, pi }) {
+    const ro = (id, html, cls) => { const el = $(id); el.innerHTML = html; el.className = cls || ''; };
+    ro('roPing', car.online ? `${car.rtt}<i>ms</i>` : 'OFF', !car.online ? 'bad' : car.rtt <= 60 ? 'ok' : car.rtt <= 150 ? 'warn' : 'bad');
+    ro('roFps', cam.online ? `${Math.round(cam.fps)}<i>fps</i>` : '--', cam.online ? (cam.fps >= 20 ? 'ok' : 'warn') : '');
+    ro('roTemp', pi && pi.temp ? `${Math.round(pi.temp)}<i>°C</i>` : '--', pi && pi.temp ? (pi.temp < 65 ? '' : pi.temp < 78 ? 'warn' : 'bad') : '');
     $('liveTxt').textContent = cam.online ? 'LIVE' : 'NO VIDEO';
     const chip = $('carChip');
     chip.dataset.bars = car.online ? bars(car.rtt) : 0;
@@ -259,6 +379,58 @@ window.robocar = (() => {
 
   // Keep sending while driving so the car's 400 ms safety stop never trips.
   setInterval(() => { if (active) { const [ct, cs] = command(); send(`drive ${ct} ${cs}`); } }, 100);
+
+  // Cross controls: 8 directions from where the thumb is on the D-pad, always at top speed.
+  function initDpad() {
+    const el = $('dpad');
+    let down = false;
+    const show = (t, s) => { el.classList.toggle('u', t > 0); el.classList.toggle('d', t < 0); el.classList.toggle('l', s < 0); el.classList.toggle('r', s > 0); };
+    function read(e) {
+      const r = el.getBoundingClientRect();
+      const x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2), d = Math.hypot(x, y);
+      let t = 0, s = 0;
+      if (d > r.width * 0.08) {                  // a small dead spot over the centre hub
+        const k = Math.sin(Math.PI / 8);         // 22.5 degrees either side of each direction
+        t = -y / d > k ? 1 : -y / d < -k ? -1 : 0;
+        s = x / d > k ? 1 : x / d < -k ? -1 : 0;
+      }
+      show(t, s);
+      if (t !== throttle || s !== steer) { if (t || s) buzz(6); setInput(t, s); }
+    }
+    const up = () => { down = false; show(0, 0); setInput(0, 0); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} down = true; read(e); });
+    el.addEventListener('pointermove', e => { if (down) read(e); });
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
+  // Analog joystick or cross D-pad, remembered on this device.
+  // Fullscreen: hides the browser bars. iPhones' Safari doesn't allow it for pages, only for videos.
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFullscreen() {
+    const root = document.documentElement;
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' })?.catch?.(() => { $('fsHint').textContent = 'This browser blocked fullscreen. Try again, or add RoboCar to your home screen.'; });
+  }
+  function initFullscreen() {
+    const sw = $('fsSwitch'), root = document.documentElement;
+    if (!root.requestFullscreen && !root.webkitRequestFullscreen) {
+      sw.disabled = true;
+      $('fsHint').textContent = "This browser doesn't allow fullscreen for pages. On iPhone, tap Share, then Add to Home Screen to open RoboCar without browser bars.";
+      return;
+    }
+    const sync = () => sw.setAttribute('aria-checked', !!fsEl());
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+  }
+
+  function setControls(mode) {
+    if (mode !== 'cross') mode = 'analog';
+    $('padCard').classList.toggle('mode-cross', mode === 'cross');
+    document.querySelectorAll('.seg [data-mode]').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === mode));
+    localStorage.setItem('robocar.controls', mode);
+    setInput(0, 0);
+  }
 
   function initPad() {
     const pad = $('pad'), knob = $('knob');
@@ -347,16 +519,113 @@ window.robocar = (() => {
     c.width = el.videoWidth; c.height = el.videoHeight;
     c.getContext('2d').drawImage(el, 0, 0);
     c.toBlob(blob => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `robocar-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`;
-      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      photos.push({ blob, url: URL.createObjectURL(blob), time: new Date() });
+      const count = $('photoCount');
+      count.textContent = photos.length;
+      count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump');
+      if ($('drawer').classList.contains('open')) renderGrid();
     }, 'image/jpeg', 0.92);
   }
 
+  // Photos from this ride live in memory until the page is closed or reloaded.
+  const photos = [];
+  let viewing = -1;
+  const fileName = p => `robocar-${p.time.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`;
+  const clock = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initSpeed(); setTimeout(bootSweep, 150); initVideo(); connect(); });
-  return { snapshot };
+  function renderGrid() {
+    const grid = $('grid');
+    $('drawerSub').textContent = photos.length ? `${photos.length}` : '';
+    if (!photos.length) {
+      grid.innerHTML = '<p class="grid-empty"><b>No photos yet</b>Tap the camera button while you drive.</p>';
+      return;
+    }
+    grid.replaceChildren(...photos.map((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Photo taken at ${clock(p.time)}`);
+      b.innerHTML = `<img src="${p.url}" alt="">`;
+      b.onclick = () => openPhoto(i);
+      return b;
+    }).reverse());                               // newest first
+  }
+  function openPhoto(i) {
+    viewing = i;
+    $('viewImg').src = photos[i].url;
+    $('drawerTitle').textContent = clock(photos[i].time);
+    $('drawerSub').textContent = '';
+    $('backBtn').hidden = false;
+    $('drawer').classList.add('viewing');
+  }
+  function backToGrid() {
+    viewing = -1;
+    $('drawer').classList.remove('viewing');
+    $('drawerTitle').textContent = 'Photos';
+    $('backBtn').hidden = true;
+    renderGrid();
+  }
+  // Drawers (gallery, settings) slide up from the bottom; one is open at a time.
+  function openDrawer(id) {
+    buzz(8);
+    closeDrawers();
+    $(id).classList.add('open');
+    $('scrim').classList.add('open');
+  }
+  function closeDrawers() {
+    document.querySelectorAll('.drawer.open').forEach(d => d.classList.remove('open'));
+    $('scrim').classList.remove('open');
+  }
+  // Swipe a drawer down by its grip or title row to close it.
+  function initDrawerSwipe(drawer) {
+    let startY = null, lastY = 0, lastT = 0, speed = 0;
+    const handle = e => e.target.closest('.grip, .drawer-head') && !e.target.closest('button');
+    drawer.addEventListener('pointerdown', e => {
+      if (!handle(e)) return;
+      startY = lastY = e.clientY; lastT = e.timeStamp; speed = 0;
+      try { drawer.setPointerCapture(e.pointerId); } catch {}
+      drawer.classList.add('dragging');
+    });
+    drawer.addEventListener('pointermove', e => {
+      if (startY === null) return;
+      speed = (e.clientY - lastY) / Math.max(1, e.timeStamp - lastT); lastY = e.clientY; lastT = e.timeStamp;
+      drawer.style.transform = `translateY(${Math.max(0, e.clientY - startY)}px)`;
+    });
+    const end = e => {
+      if (startY === null) return;
+      const moved = Math.max(0, e.clientY - startY);
+      startY = null;
+      drawer.classList.remove('dragging');
+      drawer.style.transform = '';
+      if (moved > 90 || (moved > 20 && speed > 0.6)) closeDrawers();
+    };
+    drawer.addEventListener('pointerup', end);
+    drawer.addEventListener('pointercancel', end);
+  }
+
+  function openGallery() { backToGrid(); openDrawer('drawer'); }
+  function openSettings() { openDrawer('settings'); }
+
+  // On phones the share sheet offers "Save image" to the camera roll; elsewhere, download.
+  async function savePhoto() {
+    const p = photos[viewing]; if (!p) return;
+    const file = new File([p.blob], fileName(p), { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = p.url; a.download = file.name; a.click();
+  }
+  function deletePhoto() {
+    const p = photos[viewing]; if (!p) return;
+    URL.revokeObjectURL(p.url);
+    photos.splice(viewing, 1);
+    $('photoCount').textContent = photos.length || '';
+    backToGrid();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawers(); });
+
+  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initDpad(); initFullscreen(); document.querySelectorAll('.drawer').forEach(initDrawerSwipe); setControls(localStorage.getItem('robocar.controls')); initSpeed(); setTimeout(bootSweep, 150); initVideo(); connect(); });
+  return { snapshot, setControls, toggleFullscreen, openGallery, openSettings, closeDrawers, backToGrid, savePhoto, deletePhoto };
 })();
 </script>
 </head>
@@ -372,6 +641,8 @@ window.robocar = (() => {
 
 <main class="app">
 
+  <header class="topbar"><h1 class="brand">ROBOCAR</h1></header>
+
   <section class="video" id="video">
     <video id="cam" autoplay muted playsinline disablepictureinpicture aria-label="Live view from the car's camera"></video>
     <div class="empty"><span class="spin"></span><b>Waiting for the camera</b><span>The Pi starts it when you open this page</span></div>
@@ -382,8 +653,8 @@ window.robocar = (() => {
     <div class="flash" id="flash"></div>
   </section>
 
-  <section class="pad-card" aria-label="Controller">
-    <button class="photo" type="button" onclick="robocar.snapshot()" title="Save a photo" aria-label="Save a photo">
+  <section class="pad-card" id="padCard" aria-label="Controller">
+    <button class="photo" type="button" onclick="robocar.snapshot()" title="Take a photo" aria-label="Take a photo">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9.77778 21H14.2222C17.3433 21 18.9038 21 20.0248 20.2646C20.51 19.9462 20.9267 19.5371 21.251 19.0607C22 17.9601 22 16.4279 22 13.3636C22 10.2994 22 8.76721 21.251 7.6666C20.9267 7.19014 20.51 6.78104 20.0248 6.46268C19.3044 5.99013 18.4027 5.82123 17.022 5.76086C16.3631 5.76086 15.7959 5.27068 15.6667 4.63636C15.4728 3.68489 14.6219 3 13.6337 3H10.3663C9.37805 3 8.52715 3.68489 8.33333 4.63636C8.20412 5.27068 7.63685 5.76086 6.978 5.76086C5.59733 5.82123 4.69555 5.99013 3.97524 6.46268C3.48995 6.78104 3.07328 7.19014 2.74902 7.6666C2 8.76721 2 10.2994 2 13.3636C2 16.4279 2 17.9601 2.74902 19.0607C3.07328 19.5371 3.48995 19.9462 3.97524 20.2646C5.09624 21 6.65675 21 9.77778 21ZM12 9.27273C9.69881 9.27273 7.83333 11.1043 7.83333 13.3636C7.83333 15.623 9.69881 17.4545 12 17.4545C14.3012 17.4545 16.1667 15.623 16.1667 13.3636C16.1667 11.1043 14.3012 9.27273 12 9.27273ZM12 10.9091C10.6193 10.9091 9.5 12.008 9.5 13.3636C9.5 14.7192 10.6193 15.8182 12 15.8182C13.3807 15.8182 14.5 14.7192 14.5 13.3636C14.5 12.008 13.3807 10.9091 12 10.9091ZM16.7222 10.0909C16.7222 9.63904 17.0953 9.27273 17.5556 9.27273H18.6667C19.1269 9.27273 19.5 9.63904 19.5 10.0909C19.5 10.5428 19.1269 10.9091 18.6667 10.9091H17.5556C17.0953 10.9091 16.7222 10.5428 16.7222 10.0909Z" clip-rule="evenodd"/></svg></button>
 
     <div class="pad-row">
@@ -401,6 +672,13 @@ window.robocar = (() => {
             </svg>
           </div>
         </div>
+        <div id="dpad" role="application" aria-label="Drive cross. Arrow keys or W A S D also drive; Space stops.">
+          <i class="arm v"></i><i class="arm h"></i><i class="hub"></i>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path class="aU" d="M50 9 57 19H43Z"/><path class="aD" d="M50 91 57 81H43Z"/>
+            <path class="aL" d="M9 50 19 43V57Z"/><path class="aR" d="M91 50 81 43V57Z"/>
+          </svg>
+        </div>
       </div>
 
       <div class="wheels" aria-label="Wheel power">
@@ -412,13 +690,66 @@ window.robocar = (() => {
     </div>
   </section>
 
-  <section class="speed">
-    <div class="speed-head"><span>Top speed</span><b id="speedVal">70%</b></div>
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.66953 9.91436L8.73167 5.77133C10.711 3.09327 11.7007 1.75425 12.6241 2.03721C13.5474 2.32018 13.5474 3.96249 13.5474 7.24712V7.55682C13.5474 8.74151 13.5474 9.33386 13.926 9.70541L13.946 9.72466C14.3327 10.0884 14.9492 10.0884 16.1822 10.0884C18.4011 10.0884 19.5106 10.0884 19.8855 10.7613C19.8917 10.7724 19.8977 10.7837 19.9036 10.795C20.2576 11.4784 19.6152 12.3475 18.3304 14.0857L15.2683 18.2287C13.2889 20.9067 12.2992 22.2458 11.3758 21.9628C10.4525 21.6798 10.4525 20.0375 10.4525 16.7528L10.4526 16.4433C10.4526 15.2585 10.4526 14.6662 10.074 14.2946L10.054 14.2754C9.6673 13.9117 9.05079 13.9117 7.81775 13.9117C5.59888 13.9117 4.48945 13.9117 4.1145 13.2387C4.10829 13.2276 4.10225 13.2164 4.09639 13.205C3.74244 12.5217 4.3848 11.6526 5.66953 9.91436Z"/></svg>
-    <input type="range" id="speed" min="20" max="100" step="5" value="70" aria-label="Top speed">
-  </section>
-
   <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive &middot; <kbd>Space</kbd> to stop</p>
+  <nav class="dock">
+    <button class="round" type="button" onclick="robocar.openGallery()" title="Photos from this ride" aria-label="Photos from this ride">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6C17.1046 6 18 6.89543 18 8Z"/><path fill="currentColor" fill-rule="evenodd" d="M11.9426 1.25H12.0574C14.3658 1.24999 16.1748 1.24998 17.5863 1.43975C19.031 1.63399 20.1711 2.03933 21.0659 2.93414C21.9607 3.82895 22.366 4.96897 22.5603 6.41371C22.75 7.82519 22.75 9.63423 22.75 11.9426V12.0309C22.75 13.9397 22.75 15.5023 22.6463 16.7745C22.5422 18.0531 22.3287 19.1214 21.8509 20.0087C21.6401 20.4001 21.3812 20.7506 21.0659 21.0659C20.1711 21.9607 19.031 22.366 17.5863 22.5603C16.1748 22.75 14.3658 22.75 12.0574 22.75H11.9426C9.63423 22.75 7.82519 22.75 6.41371 22.5603C4.96897 22.366 3.82895 21.9607 2.93414 21.0659C2.14086 20.2726 1.7312 19.2852 1.51335 18.0604C1.29935 16.8573 1.2602 15.3603 1.25207 13.5015C1.25 13.0287 1.25 12.5286 1.25 12.001V11.9426C1.24999 9.63424 1.24998 7.82519 1.43975 6.41371C1.63399 4.96897 2.03933 3.82895 2.93414 2.93414C3.82895 2.03933 4.96897 1.63399 6.41371 1.43975C7.82519 1.24998 9.63424 1.24999 11.9426 1.25ZM6.61358 2.92637C5.33517 3.09825 4.56445 3.42514 3.9948 3.9948C3.42514 4.56445 3.09825 5.33517 2.92637 6.61358C2.75159 7.91356 2.75 9.62178 2.75 12C2.75 12.2905 2.75 12.5715 2.75034 12.8435L3.75148 11.9675C4.66275 11.1702 6.03617 11.2159 6.89238 12.0721L11.1821 16.3618C11.8693 17.0491 12.9511 17.1428 13.7463 16.5839L14.0445 16.3744C15.1887 15.5702 16.7368 15.6634 17.7764 16.599L20.6068 19.1463C20.8917 18.548 21.0609 17.7618 21.1513 16.6527C21.2494 15.4482 21.25 13.9459 21.25 12C21.25 9.62178 21.2484 7.91356 21.0736 6.61358C20.9018 5.33517 20.5749 4.56445 20.0052 3.9948C19.4355 3.42514 18.6648 3.09825 17.3864 2.92637C16.0864 2.75159 14.3782 2.75 12 2.75C9.62178 2.75 7.91356 2.75159 6.61358 2.92637Z" clip-rule="evenodd"/></svg><span class="count" id="photoCount"></span></button>
+    <div class="readouts" aria-label="Live status">
+      <div><small>PING</small><b id="roPing">--</b></div>
+      <div><small>VIDEO</small><b id="roFps">--</b></div>
+      <div><small>PI</small><b id="roTemp">--</b></div>
+    </div>
+    <button class="round" type="button" onclick="robocar.openSettings()" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224ZM12.5 15C14.1695 15 15.5228 13.6569 15.5228 12C15.5228 10.3431 14.1695 9 12.5 9C10.8305 9 9.47716 10.3431 9.47716 12C9.47716 13.6569 10.8305 15 12.5 15Z" clip-rule="evenodd"/></svg></button>
+  </nav>
 </main>
+
+<div class="scrim" id="scrim" onclick="robocar.closeDrawers()"></div>
+<section class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="grip"></div>
+  <div class="drawer-head">
+    <button class="icon-btn" id="backBtn" type="button" onclick="robocar.backToGrid()" aria-label="Back to all photos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.16485 11.6296L14.7953 5.1999C15.2091 4.79869 16 5.04189 16 5.5703L16 18.4297C16 18.9581 15.2091 19.2013 14.7953 18.8001L8.16485 12.3704C7.94505 12.1573 7.94505 11.8427 8.16485 11.6296Z"/></svg></button>
+    <div><b id="drawerTitle">Photos</b><small id="drawerSub"></small></div>
+    <button class="icon-btn" type="button" onclick="robocar.closeDrawers()" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM8.96963 8.96965C9.26252 8.67676 9.73739 8.67676 10.0303 8.96965L12 10.9393L13.9696 8.96967C14.2625 8.67678 14.7374 8.67678 15.0303 8.96967C15.3232 9.26256 15.3232 9.73744 15.0303 10.0303L13.0606 12L15.0303 13.9696C15.3232 14.2625 15.3232 14.7374 15.0303 15.0303C14.7374 15.3232 14.2625 15.3232 13.9696 15.0303L12 13.0607L10.0303 15.0303C9.73742 15.3232 9.26254 15.3232 8.96965 15.0303C8.67676 14.7374 8.67676 14.2625 8.96965 13.9697L10.9393 12L8.96963 10.0303C8.67673 9.73742 8.67673 9.26254 8.96963 8.96965Z" clip-rule="evenodd"/></svg></button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="viewer">
+    <img id="viewImg" alt="">
+    <div class="viewer-actions">
+      <button class="pill save" type="button" onclick="robocar.savePhoto()"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.5535 16.5061C12.4114 16.6615 12.2106 16.75 12 16.75C11.7894 16.75 11.5886 16.6615 11.4465 16.5061L7.44648 12.1311C7.16698 11.8254 7.18822 11.351 7.49392 11.0715C7.79963 10.792 8.27402 10.8132 8.55352 11.1189L11.25 14.0682V3C11.25 2.58579 11.5858 2.25 12 2.25C12.4142 2.25 12.75 2.58579 12.75 3V14.0682L15.4465 11.1189C15.726 10.8132 16.2004 10.792 16.5061 11.0715C16.8118 11.351 16.833 11.8254 16.5535 12.1311L12.5535 16.5061Z"/><path fill="currentColor" d="M3.75 15C3.75 14.5858 3.41422 14.25 3 14.25C2.58579 14.25 2.25 14.5858 2.25 15V15.0549C2.24998 16.4225 2.24996 17.5248 2.36652 18.3918C2.48754 19.2919 2.74643 20.0497 3.34835 20.6516C3.95027 21.2536 4.70814 21.5125 5.60825 21.6335C6.47522 21.75 7.57754 21.75 8.94513 21.75H15.0549C16.4225 21.75 17.5248 21.75 18.3918 21.6335C19.2919 21.5125 20.0497 21.2536 20.6517 20.6516C21.2536 20.0497 21.5125 19.2919 21.6335 18.3918C21.75 17.5248 21.75 16.4225 21.75 15.0549V15C21.75 14.5858 21.4142 14.25 21 14.25C20.5858 14.25 20.25 14.5858 20.25 15C20.25 16.4354 20.2484 17.4365 20.1469 18.1919C20.0482 18.9257 19.8678 19.3142 19.591 19.591C19.3142 19.8678 18.9257 20.0482 18.1919 20.1469C17.4365 20.2484 16.4354 20.25 15 20.25H9C7.56459 20.25 6.56347 20.2484 5.80812 20.1469C5.07435 20.0482 4.68577 19.8678 4.40901 19.591C4.13225 19.3142 3.9518 18.9257 3.85315 18.1919C3.75159 17.4365 3.75 16.4354 3.75 15Z"/></svg>Save</button>
+      <button class="pill del" type="button" onclick="robocar.deletePhoto()"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6.38597C3 5.90152 3.34538 5.50879 3.77143 5.50879L6.43567 5.50832C6.96502 5.49306 7.43202 5.11033 7.61214 4.54412C7.61688 4.52923 7.62232 4.51087 7.64185 4.44424L7.75665 4.05256C7.8269 3.81241 7.8881 3.60318 7.97375 3.41617C8.31209 2.67736 8.93808 2.16432 9.66147 2.03297C9.84457 1.99972 10.0385 1.99986 10.2611 2.00002H13.7391C13.9617 1.99986 14.1556 1.99972 14.3387 2.03297C15.0621 2.16432 15.6881 2.67736 16.0264 3.41617C16.1121 3.60318 16.1733 3.81241 16.2435 4.05256L16.3583 4.44424C16.3778 4.51087 16.3833 4.52923 16.388 4.54412C16.5682 5.11033 17.1278 5.49353 17.6571 5.50879H20.2286C20.6546 5.50879 21 5.90152 21 6.38597C21 6.87043 20.6546 7.26316 20.2286 7.26316H3.77143C3.34538 7.26316 3 6.87043 3 6.38597Z"/><path fill="currentColor" fill-rule="evenodd" d="M11.5956 22.0001H12.4044C15.1871 22.0001 16.5785 22.0001 17.4831 21.1142C18.3878 20.2283 18.4803 18.7751 18.6654 15.8686L18.9321 11.6807C19.0326 10.1037 19.0828 9.31524 18.6289 8.81558C18.1751 8.31592 17.4087 8.31592 15.876 8.31592H8.12404C6.59127 8.31592 5.82488 8.31592 5.37105 8.81558C4.91722 9.31524 4.96744 10.1037 5.06788 11.6807L5.33459 15.8686C5.5197 18.7751 5.61225 20.2283 6.51689 21.1142C7.42153 22.0001 8.81289 22.0001 11.5956 22.0001ZM10.2463 12.1886C10.2051 11.7548 9.83753 11.4382 9.42537 11.4816C9.01321 11.525 8.71251 11.9119 8.75372 12.3457L9.25372 17.6089C9.29494 18.0427 9.66247 18.3593 10.0746 18.3159C10.4868 18.2725 10.7875 17.8856 10.7463 17.4518L10.2463 12.1886ZM14.5746 11.4816C14.9868 11.525 15.2875 11.9119 15.2463 12.3457L14.7463 17.6089C14.7051 18.0427 14.3375 18.3593 13.9254 18.3159C13.5132 18.2725 13.2125 17.8856 13.2537 17.4518L13.7537 12.1886C13.7949 11.7548 14.1625 11.4382 14.5746 11.4816Z" clip-rule="evenodd"/></svg>Delete</button>
+    </div>
+  </div>
+</section>
+
+<section class="drawer" id="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="grip"></div>
+  <div class="drawer-head">
+    <span class="icon-btn" hidden></span>
+    <div><b id="settingsTitle">Settings</b></div>
+    <button class="icon-btn" type="button" onclick="robocar.closeDrawers()" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM8.96963 8.96965C9.26252 8.67676 9.73739 8.67676 10.0303 8.96965L12 10.9393L13.9696 8.96967C14.2625 8.67678 14.7374 8.67678 15.0303 8.96967C15.3232 9.26256 15.3232 9.73744 15.0303 10.0303L13.0606 12L15.0303 13.9696C15.3232 14.2625 15.3232 14.7374 15.0303 15.0303C14.7374 15.3232 14.2625 15.3232 13.9696 15.0303L12 13.0607L10.0303 15.0303C9.73742 15.3232 9.26254 15.3232 8.96965 15.0303C8.67676 14.7374 8.67676 14.2625 8.96965 13.9697L10.9393 12L8.96963 10.0303C8.67673 9.73742 8.67673 9.26254 8.96963 8.96965Z" clip-rule="evenodd"/></svg></button>
+  </div>
+  <div class="settings-body">
+    <section class="speed">
+      <div class="speed-head"><span>Top speed</span><b id="speedVal">70%</b></div>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.66953 9.91436L8.73167 5.77133C10.711 3.09327 11.7007 1.75425 12.6241 2.03721C13.5474 2.32018 13.5474 3.96249 13.5474 7.24712V7.55682C13.5474 8.74151 13.5474 9.33386 13.926 9.70541L13.946 9.72466C14.3327 10.0884 14.9492 10.0884 16.1822 10.0884C18.4011 10.0884 19.5106 10.0884 19.8855 10.7613C19.8917 10.7724 19.8977 10.7837 19.9036 10.795C20.2576 11.4784 19.6152 12.3475 18.3304 14.0857L15.2683 18.2287C13.2889 20.9067 12.2992 22.2458 11.3758 21.9628C10.4525 21.6798 10.4525 20.0375 10.4525 16.7528L10.4526 16.4433C10.4526 15.2585 10.4526 14.6662 10.074 14.2946L10.054 14.2754C9.6673 13.9117 9.05079 13.9117 7.81775 13.9117C5.59888 13.9117 4.48945 13.9117 4.1145 13.2387C4.10829 13.2276 4.10225 13.2164 4.09639 13.205C3.74244 12.5217 4.3848 11.6526 5.66953 9.91436Z"/></svg>
+      <input type="range" id="speed" min="20" max="100" step="5" value="70" aria-label="Top speed">
+    </section>
+    <p class="hint">Caps how fast the controls drive the car.</p>
+    <section class="setting">
+      <span>Controls</span>
+      <div class="seg" role="radiogroup" aria-label="Controls">
+        <button type="button" role="radio" data-mode="analog" onclick="robocar.setControls('analog')">Analog</button>
+        <button type="button" role="radio" data-mode="cross" onclick="robocar.setControls('cross')">Cross</button>
+      </div>
+    </section>
+    <p class="hint">Analog: a joystick with any speed and angle. Cross: a D-pad with 8 directions at top speed.</p>
+    <section class="setting row">
+      <span id="fsLabel">Fullscreen</span>
+      <button class="switch" id="fsSwitch" type="button" role="switch" aria-checked="false" aria-labelledby="fsLabel" onclick="robocar.toggleFullscreen()"></button>
+    </section>
+    <p class="hint" id="fsHint"></p>
+  </div>
+</section>
 </body>
 </html>
