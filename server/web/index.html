@@ -76,26 +76,26 @@
   #pad.active #knob { transition:none; }
 
   /* LED meter behind dark glass: dim unlit LEDs, glowing lit ones, a sheen across the window. */
-  .wheels { position:relative; justify-self:center; padding:10px 14px 9px; border-radius:16px; overflow:hidden;
+  .wheels { position:relative; justify-self:center; padding:7px 9px 6px; border-radius:12px; overflow:hidden;
     background:linear-gradient(180deg, #2b2b31, #151519);
     box-shadow:inset 0 2px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05), 0 1px 0 rgba(255,255,255,.7), 0 0 0 3px rgba(150,105,0,.18); }
   .wheels::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
     background:linear-gradient(155deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 38%, rgba(255,255,255,0) 40%); }
-  .bars { display:flex; gap:16px; }
-  .bar { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .bars { display:flex; gap:8px; }
+  .bar { display:flex; flex-direction:column; align-items:center; gap:4px; }
   /* 5 LEDs up for forward, 5 down for reverse, 20% each: green, green, yellow, yellow, red. */
-  .gauge { display:flex; flex-direction:column; gap:3px; width:24px; height:134px; }
-  .gauge i { --c:#40c057; flex:1; position:relative; border-radius:3px;
+  .gauge { display:flex; flex-direction:column; gap:2px; width:16px; height:100px; }
+  .gauge i { --c:#40c057; flex:1; position:relative; border-radius:2px;
     background:color-mix(in srgb, var(--c) 16%, #1b1b20); box-shadow:inset 0 1px 1px rgba(0,0,0,.5); }
   .gauge i.mid { --c:#fcc419; }
   .gauge i.hi { --c:#ff4d4d; }
   .gauge i::after { content:""; position:absolute; inset:0; border-radius:inherit; opacity:var(--a, 0); transition:opacity .08s;
     background:linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 55%);
-    box-shadow:0 0 8px 1px var(--c), inset 0 0 2px rgba(255,255,255,.6); }
-  .gauge hr { flex:none; width:100%; height:2px; margin:2px 0; border:0; border-radius:1px; background:rgba(255,255,255,.22); }
+    box-shadow:0 0 6px var(--c), inset 0 0 2px rgba(255,255,255,.6); }
+  .gauge hr { flex:none; width:100%; height:1px; margin:2px 0; border:0; border-radius:1px; background:rgba(255,255,255,.22); }
   /* Fixed width that fits "-100%", so the panel never resizes as the number changes. */
-  .bar b { font-size:12px; font-weight:700; color:#f1f1f4; font-variant-numeric:tabular-nums; width:5.2ch; text-align:center; white-space:nowrap; }
-  .bar small { font-size:9px; font-weight:800; letter-spacing:.14em; color:rgba(255,255,255,.45); }
+  .bar b { font-size:10px; font-weight:700; color:#f1f1f4; font-variant-numeric:tabular-nums; width:5.2ch; text-align:center; white-space:nowrap; }
+  .bar small { font-size:8px; font-weight:800; letter-spacing:.1em; color:rgba(255,255,255,.45); }
 
   /* ---------- speed ---------- */
   .speed { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px 16px 16px; border-radius:22px;
@@ -130,7 +130,7 @@
     .pad-card { grid-area:pad; align-self:stretch; display:grid; align-content:center; padding:40px 16px 12px; }
     .speed { grid-area:speed; padding:8px 14px; }
     #pad { width:min(22vw, 44dvh, 170px); }
-    .gauge { height:min(112px, 30dvh); }
+    .gauge { height:min(90px, 26dvh); }
   }
 
   @keyframes spin { to { transform:rotate(360deg); } }
