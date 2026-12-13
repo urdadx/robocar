@@ -40,6 +40,18 @@
     color:#fff; font-size:12px; font-weight:700; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); font-variant-numeric:tabular-nums; }
   .chip i { width:7px; height:7px; border-radius:50%; background:#9a9aa3; }
   .video.live .rec i { background:var(--bad); animation:blink 1.2s steps(2) infinite; }
+  /* Link to the car as signal bars: 4 = fast, fewer as it slows; one red bar when offline. */
+  .sig-chip { padding:0 9px; }
+  .sig { display:inline-flex; align-items:flex-end; gap:2px; height:12px; }
+  .sig b { width:3px; border-radius:1px; background:rgba(255,255,255,.25); transition:background .2s; }
+  .sig b:nth-child(1) { height:4px; } .sig b:nth-child(2) { height:6px; } .sig b:nth-child(3) { height:9px; } .sig b:nth-child(4) { height:12px; }
+  .sig-chip[data-bars="1"] .sig b:nth-child(-n+1),
+  .sig-chip[data-bars="2"] .sig b:nth-child(-n+2),
+  .sig-chip[data-bars="3"] .sig b:nth-child(-n+3),
+  .sig-chip[data-bars="4"] .sig b { background:#fff; }
+  .sig-chip[data-bars="1"] .sig b:first-child { background:var(--y); }
+  .sig-chip.off .sig b:first-child { background:var(--bad); }
+
   .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:3; }
   .flash.go { animation:flash .45s ease-out; }
   .video::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 3px var(--y); }
@@ -133,6 +145,9 @@
   }
 
   @keyframes spin { to { transform:rotate(360deg); } }
+  /* Power-on: the joystick knob drops in and settles. */
+  #knob svg { animation:settle .6s .1s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes settle { from { transform:scale(.5); opacity:0; } }
   @keyframes blink { 50% { opacity:.3; } }
   @keyframes flash { from { opacity:.85; } to { opacity:0; } }
   @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; transition:none !important; } }
@@ -152,14 +167,17 @@ window.robocar = (() => {
       const m = JSON.parse(e.data);
       if (m.type === 'status') render(m);
     };
-    ws.onclose = () => { render(offline); setTimeout(connect, 1000); };
+    ws.onclose = () => { render({ car: { online: false }, cam: { online: false } }); setTimeout(connect, 1000); };
   }
 
   // Put the Pi's status on the page.
-  const offline = { car: { online: false }, cam: { online: false } };
+  const bars = rtt => rtt <= 20 ? 4 : rtt <= 60 ? 3 : rtt <= 150 ? 2 : 1;
   function render({ car, cam }) {
     $('liveTxt').textContent = cam.online ? 'LIVE' : 'NO VIDEO';
-    $('carChip').textContent = car.online ? `Car ${car.rtt} ms` : 'Car offline';
+    const chip = $('carChip');
+    chip.dataset.bars = car.online ? bars(car.rtt) : 0;
+    chip.classList.toggle('off', !car.online);
+    chip.title = car.online ? `Car link: ${car.rtt} ms` : 'Car offline';
   }
 
   // Top speed: remembered on this device.
@@ -200,6 +218,19 @@ window.robocar = (() => {
       el.append(...[...fwd].reverse(), document.createElement('hr'), ...rev);
       gauges[id] = [...fwd, ...rev];
     }
+  }
+
+  // Power-on: LEDs sweep out from the centre line and back once, like a device switching on.
+  function bootSweep() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const start = performance.now(), ms = 900;
+    (function frame(now) {
+      if (active) return;                       // the driver has taken over
+      const p = Math.min(1, (now - start) / ms), lit = Math.sin(p * Math.PI) * SEGS;
+      for (const id of ['L', 'R']) gauges[id].forEach((seg, i) =>
+        seg.style.setProperty('--a', Math.max(0, Math.min(1, lit - i % SEGS)).toFixed(2)));
+      if (p < 1) requestAnimationFrame(frame); else showWheels(0, 0);
+    })(start);
   }
 
   // Same mixing as the car, so the wheel gauges show what the motors will do.
@@ -324,7 +355,7 @@ window.robocar = (() => {
   }
 
 
-  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initSpeed(); initVideo(); connect(); });
+  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initSpeed(); setTimeout(bootSweep, 150); initVideo(); connect(); });
   return { snapshot };
 })();
 </script>
@@ -346,7 +377,7 @@ window.robocar = (() => {
     <div class="empty"><span class="spin"></span><b>Waiting for the camera</b><span>The Pi starts it when you open this page</span></div>
     <div class="overlay">
       <span class="chip rec"><i></i><span id="liveTxt">NO VIDEO</span></span>
-      <span class="chip" id="carChip">Car offline</span>
+      <span class="chip sig-chip off" id="carChip" data-bars="0" title="Link to the car"><span class="sig" aria-hidden="true"><b></b><b></b><b></b><b></b></span></span>
     </div>
     <div class="flash" id="flash"></div>
   </section>
