@@ -93,7 +93,8 @@
     background:linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 55%);
     box-shadow:0 0 8px 1px var(--c), inset 0 0 2px rgba(255,255,255,.6); }
   .gauge hr { flex:none; width:100%; height:2px; margin:2px 0; border:0; border-radius:1px; background:rgba(255,255,255,.22); }
-  .bar b { font-size:12px; font-weight:700; color:#f1f1f4; font-variant-numeric:tabular-nums; min-width:4ch; text-align:center; }
+  /* Fixed width that fits "-100%", so the panel never resizes as the number changes. */
+  .bar b { font-size:12px; font-weight:700; color:#f1f1f4; font-variant-numeric:tabular-nums; width:5.2ch; text-align:center; white-space:nowrap; }
   .bar small { font-size:9px; font-weight:800; letter-spacing:.14em; color:rgba(255,255,255,.45); }
 
   /* ---------- speed ---------- */
