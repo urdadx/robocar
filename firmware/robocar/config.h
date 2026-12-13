@@ -20,6 +20,11 @@ constexpr bool SWAP_SIDES = false;
 // Low frequency gives small motors more torque at part power through the L298N.
 constexpr int PWM_FREQ_HZ = 300;
 constexpr int PWM_BITS = 8;
+// Balances mismatched motors so the car drives straight: power multiplier for each wheel,
+// 0.5-1.0. If the car pulls left (right wheel faster), lower RIGHT_TRIM a little, and the
+// other way round. Lowering it too far can stop that wheel at low speed.
+constexpr float LEFT_TRIM = 1.00f;
+constexpr float RIGHT_TRIM = 1.00f;
 // Lowest duty (0-255) that still moves the car on the floor. Raise it if wheels hum but stall.
 constexpr int MIN_DUTY = 160;
 // Full power for this long whenever a wheel starts from a stop or reverses.

@@ -46,18 +46,25 @@
   .video.moving::after { box-shadow:inset 0 0 0 3px var(--y); }
 
   /* ---------- controller card ---------- */
-  .pad-card { position:relative; border-radius:30px; padding:44px 20px 18px;
-    background:linear-gradient(180deg, var(--y-hi), var(--y) 40%, var(--y) 80%, var(--y-lo));
-    box-shadow:inset 0 -4px 0 rgba(160,120,0,.18), 0 14px 30px rgba(230,180,0,.28); }
-  .tab { position:absolute; top:10px; height:30px; padding:0 12px; border:0; border-radius:11px; background:var(--y-lo); color:var(--ink);
-    font-size:11px; font-weight:800; letter-spacing:.08em; display:inline-flex; align-items:center; gap:6px;
-    box-shadow:inset 0 2px 3px rgba(90,70,0,.16), 0 1px 0 rgba(255,255,255,.6); transition:background .1s, transform .1s; }
-  .tab:active { background:var(--y-deep); transform:translateY(1px); }
-  .tab svg { width:14px; height:14px; }
-  .tab.l { left:14px; } .tab.r { right:14px; }
+  /* Glossy yellow plastic: top lip highlight, darker bottom edge for thickness, soft sheen. */
+  .pad-card { position:relative; border-radius:30px; padding:46px 20px 20px; isolation:isolate;
+    background:
+      radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+      linear-gradient(180deg, #ffe066 0%, var(--y) 45%, #fcc419 85%, #f2b705 100%);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.25),
+      inset 0 -5px 0 rgba(176,124,0,.28), inset 0 -10px 18px rgba(176,124,0,.12),
+      0 2px 0 #e0a800, 0 16px 28px rgba(214,160,0,.32); }
+  .pad-card::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+    background:radial-gradient(ellipse 75% 38% at 50% 2%, rgba(255,255,255,.5), rgba(255,255,255,0) 72%); }
+  .photo { position:absolute; top:12px; left:14px; width:38px; height:38px; border:0; border-radius:50%; color:var(--ink); display:grid; place-items:center;
+    background:radial-gradient(circle at 35% 25%, #fff3b0, #ffd43b 45%, #f0b400 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9), inset 0 -3px 4px rgba(150,100,0,.3), 0 2px 0 #d29a00, 0 4px 8px rgba(150,100,0,.3);
+    transition:transform .08s, box-shadow .08s; -webkit-tap-highlight-color:transparent; }
+  .photo:active { transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 3px rgba(150,100,0,.3), 0 0 0 #d29a00, 0 1px 3px rgba(150,100,0,.3); }
+  .photo svg { width:19px; height:19px; }
   .pad-row { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:18px; }
-  .stick { display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .label { font-size:11px; font-weight:800; letter-spacing:.16em; color:var(--ink-soft); text-transform:uppercase; }
+  .stick { display:flex; justify-content:center; }
 
   #pad { position:relative; width:min(46vw, 176px); aspect-ratio:1; border-radius:50%; touch-action:none; cursor:grab;
     filter:drop-shadow(0 10px 14px rgba(120,90,0,.3)); }
@@ -68,29 +75,46 @@
   #pad.active { cursor:grabbing; }
   #pad.active #knob { transition:none; }
 
-  .wheels { display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .bars { display:flex; gap:22px; }
+  /* LED meter behind dark glass: dim unlit LEDs, glowing lit ones, a sheen across the window. */
+  .wheels { position:relative; justify-self:center; padding:10px 14px 9px; border-radius:16px; overflow:hidden;
+    background:linear-gradient(180deg, #2b2b31, #151519);
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.05), 0 1px 0 rgba(255,255,255,.7), 0 0 0 3px rgba(150,105,0,.18); }
+  .wheels::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+    background:linear-gradient(155deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 38%, rgba(255,255,255,0) 40%); }
+  .bars { display:flex; gap:16px; }
   .bar { display:flex; flex-direction:column; align-items:center; gap:6px; }
-  .track { position:relative; width:22px; height:118px; border-radius:11px; background:rgba(90,70,0,.12);
-    box-shadow:inset 0 2px 3px rgba(90,70,0,.12); overflow:hidden; }
-  .track::after { content:""; position:absolute; left:3px; right:3px; top:50%; height:2px; margin-top:-1px; background:rgba(90,70,0,.25); border-radius:1px; }
-  .fill { position:absolute; left:0; right:0; top:50%; height:0; background:var(--text); transition:height .08s, top .08s, background .15s; }
-  .fill.rev { background:var(--rev); }
-  .bar b { font-size:13px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; min-width:4ch; text-align:center; }
-  .bar small { font-size:10px; font-weight:800; letter-spacing:.14em; color:var(--ink-soft); }
+  /* 5 LEDs up for forward, 5 down for reverse, 20% each: green, green, yellow, yellow, red. */
+  .gauge { display:flex; flex-direction:column; gap:3px; width:24px; height:134px; }
+  .gauge i { --c:#40c057; flex:1; position:relative; border-radius:3px;
+    background:color-mix(in srgb, var(--c) 16%, #1b1b20); box-shadow:inset 0 1px 1px rgba(0,0,0,.5); }
+  .gauge i.mid { --c:#fcc419; }
+  .gauge i.hi { --c:#ff4d4d; }
+  .gauge i::after { content:""; position:absolute; inset:0; border-radius:inherit; opacity:var(--a, 0); transition:opacity .08s;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, #fff), var(--c) 55%);
+    box-shadow:0 0 8px 1px var(--c), inset 0 0 2px rgba(255,255,255,.6); }
+  .gauge hr { flex:none; width:100%; height:2px; margin:2px 0; border:0; border-radius:1px; background:rgba(255,255,255,.22); }
+  .bar b { font-size:12px; font-weight:700; color:#f1f1f4; font-variant-numeric:tabular-nums; min-width:4ch; text-align:center; }
+  .bar small { font-size:9px; font-weight:800; letter-spacing:.14em; color:rgba(255,255,255,.45); }
 
   /* ---------- speed ---------- */
-  .speed { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px 16px; border-radius:20px; background:var(--surface); }
+  .speed { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px 16px 16px; border-radius:22px;
+    background:linear-gradient(180deg, #ffffff, #efefea);
+    box-shadow:inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05), 0 8px 18px rgba(0,0,0,.07); }
   .speed .ic { width:22px; height:22px; color:var(--muted); }
   .speed-head { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:baseline; margin-bottom:-4px; }
   .speed-head span { font-size:13px; font-weight:700; color:var(--muted); }
   .speed-head b { font-size:20px; font-weight:800; font-variant-numeric:tabular-nums; }
   input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:32px; background:none; margin:0; touch-action:pan-x; }
-  input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(90deg, var(--y-lo) var(--fill,60%), #dcdcd6 var(--fill,60%)); }
-  input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:linear-gradient(90deg, var(--y-lo) var(--fill,60%), #dcdcd6 var(--fill,60%)); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; margin-top:-9px; border-radius:50%; background:#fff; border:0;
-    box-shadow:0 2px 6px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.04); }
-  input[type=range]::-moz-range-thumb { width:26px; height:26px; border-radius:50%; background:#fff; border:0; box-shadow:0 2px 6px rgba(0,0,0,.22); }
+  input[type=range]::-webkit-slider-runnable-track { height:10px; border-radius:5px; box-shadow:inset 0 2px 3px rgba(0,0,0,.18);
+    background:linear-gradient(90deg, #f5b800 var(--fill,60%), #dedfd8 var(--fill,60%)); }
+  input[type=range]::-moz-range-track { height:10px; border-radius:5px; box-shadow:inset 0 2px 3px rgba(0,0,0,.18);
+    background:linear-gradient(90deg, #f5b800 var(--fill,60%), #dedfd8 var(--fill,60%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:28px; height:28px; margin-top:-9px; border-radius:50%; border:0;
+    background:radial-gradient(circle at 35% 28%, #ffffff, #f1f1ec 55%, #d6d6cf 100%);
+    box-shadow:inset 0 -2px 2px rgba(0,0,0,.12), 0 2px 0 #c9c9c2, 0 4px 8px rgba(0,0,0,.22); }
+  input[type=range]::-moz-range-thumb { width:28px; height:28px; border-radius:50%; border:0;
+    background:radial-gradient(circle at 35% 28%, #ffffff, #f1f1ec 55%, #d6d6cf 100%);
+    box-shadow:inset 0 -2px 2px rgba(0,0,0,.12), 0 2px 0 #c9c9c2, 0 4px 8px rgba(0,0,0,.22); }
 
   .keys { text-align:center; font-size:12px; color:var(--muted); margin:0; }
   .keys kbd { font:700 11px/1 var(--font); padding:3px 6px; border-radius:6px; background:var(--surface); border:1px solid var(--line); }
@@ -105,7 +129,7 @@
     .pad-card { grid-area:pad; align-self:stretch; display:grid; align-content:center; padding:40px 16px 12px; }
     .speed { grid-area:speed; padding:8px 14px; }
     #pad { width:min(22vw, 44dvh, 170px); }
-    .track { height:min(96px, 26dvh); }
+    .gauge { height:min(112px, 30dvh); }
   }
 
   @keyframes spin { to { transform:rotate(360deg); } }
@@ -156,16 +180,35 @@ window.robocar = (() => {
 
   function command() { return [Math.round(throttle * topSpeed), Math.round(steer * topSpeed)]; }
 
-  // Same mixing as the car, so the wheel bars show what the motors will do.
+  // Wheel gauges: SEGS forward segments above the centre line, SEGS reverse below.
+  // gauges.L/R hold forward segments (centre outward) then reverse ones (centre outward).
+  const SEGS = 5, gauges = {};
+  function initGauges() {
+    for (const id of ['L', 'R']) {
+      const el = $('gauge' + id), fwd = [], rev = [];
+      for (let i = 0; i < SEGS; i++) {
+        const f = document.createElement('i'), r = document.createElement('i');
+        // Segment i counts outward from the centre line: 0-1 green, 2-3 amber, 4 red.
+        f.className = r.className = i >= SEGS - 1 ? 'hi' : i >= 2 ? 'mid' : '';
+        fwd.push(f); rev.push(r);
+      }
+      el.append(...[...fwd].reverse(), document.createElement('hr'), ...rev);
+      gauges[id] = [...fwd, ...rev];
+    }
+  }
+
+  // Same mixing as the car, so the wheel gauges show what the motors will do.
   function showWheels(t, s) {
     let l = t + s, r = t - s;
     const peak = Math.max(Math.abs(l), Math.abs(r));
     if (peak > 100) { l = l * 100 / peak; r = r * 100 / peak; }
     for (const [id, v] of [['L', l], ['R', r]]) {
-      const fill = $('fill' + id), h = Math.abs(v) / 2;
-      fill.style.height = h + '%';
-      fill.style.top = v >= 0 ? (50 - h) + '%' : '50%';
-      fill.classList.toggle('rev', v < 0);
+      // Light segments outward from the centre line; the last one lights partly.
+      gauges[id].forEach((seg, i) => {
+        const n = i % SEGS, fwd = i < SEGS;
+        const share = (fwd ? v : -v) / (100 / SEGS) - n;
+        seg.style.setProperty('--a', Math.max(0, Math.min(1, share)).toFixed(2));
+      });
       $('val' + id).textContent = Math.round(v) + '%';
     }
     $('video').classList.toggle('moving', t !== 0 || s !== 0);
@@ -276,14 +319,9 @@ window.robocar = (() => {
     }, 'image/jpeg', 0.92);
   }
 
-  function fullscreen() {
-    buzz(8);
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(() => {});
-  }
 
-  document.addEventListener('DOMContentLoaded', () => { initPad(); initSpeed(); initVideo(); connect(); });
-  return { snapshot, fullscreen };
+  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initSpeed(); initVideo(); connect(); });
+  return { snapshot };
 })();
 </script>
 </head>
@@ -310,10 +348,8 @@ window.robocar = (() => {
   </section>
 
   <section class="pad-card" aria-label="Controller">
-    <button class="tab l" type="button" onclick="robocar.snapshot()" title="Save a photo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9Zm3 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>PHOTO</button>
-    <button class="tab r" type="button" onclick="robocar.fullscreen()" title="Full screen">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>FULL</button>
+    <button class="photo" type="button" onclick="robocar.snapshot()" title="Save a photo" aria-label="Save a photo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M9.77778 21H14.2222C17.3433 21 18.9038 21 20.0248 20.2646C20.51 19.9462 20.9267 19.5371 21.251 19.0607C22 17.9601 22 16.4279 22 13.3636C22 10.2994 22 8.76721 21.251 7.6666C20.9267 7.19014 20.51 6.78104 20.0248 6.46268C19.3044 5.99013 18.4027 5.82123 17.022 5.76086C16.3631 5.76086 15.7959 5.27068 15.6667 4.63636C15.4728 3.68489 14.6219 3 13.6337 3H10.3663C9.37805 3 8.52715 3.68489 8.33333 4.63636C8.20412 5.27068 7.63685 5.76086 6.978 5.76086C5.59733 5.82123 4.69555 5.99013 3.97524 6.46268C3.48995 6.78104 3.07328 7.19014 2.74902 7.6666C2 8.76721 2 10.2994 2 13.3636C2 16.4279 2 17.9601 2.74902 19.0607C3.07328 19.5371 3.48995 19.9462 3.97524 20.2646C5.09624 21 6.65675 21 9.77778 21ZM12 9.27273C9.69881 9.27273 7.83333 11.1043 7.83333 13.3636C7.83333 15.623 9.69881 17.4545 12 17.4545C14.3012 17.4545 16.1667 15.623 16.1667 13.3636C16.1667 11.1043 14.3012 9.27273 12 9.27273ZM12 10.9091C10.6193 10.9091 9.5 12.008 9.5 13.3636C9.5 14.7192 10.6193 15.8182 12 15.8182C13.3807 15.8182 14.5 14.7192 14.5 13.3636C14.5 12.008 13.3807 10.9091 12 10.9091ZM16.7222 10.0909C16.7222 9.63904 17.0953 9.27273 17.5556 9.27273H18.6667C19.1269 9.27273 19.5 9.63904 19.5 10.0909C19.5 10.5428 19.1269 10.9091 18.6667 10.9091H17.5556C17.0953 10.9091 16.7222 10.5428 16.7222 10.0909Z" clip-rule="evenodd"/></svg></button>
 
     <div class="pad-row">
       <div class="stick">
@@ -330,24 +366,22 @@ window.robocar = (() => {
             </svg>
           </div>
         </div>
-        <span class="label">Drive</span>
       </div>
 
       <div class="wheels" aria-label="Wheel power">
         <div class="bars">
-          <div class="bar"><b id="valL">0%</b><div class="track"><div class="fill" id="fillL"></div></div><small>LEFT</small></div>
-          <div class="bar"><b id="valR">0%</b><div class="track"><div class="fill" id="fillR"></div></div><small>RIGHT</small></div>
+          <div class="bar"><b id="valL">0%</b><div class="gauge" id="gaugeL" aria-hidden="true"></div><small>LEFT</small></div>
+          <div class="bar"><b id="valR">0%</b><div class="gauge" id="gaugeR" aria-hidden="true"></div><small>RIGHT</small></div>
         </div>
-        <span class="label">Wheels</span>
       </div>
     </div>
   </section>
 
   <section class="speed">
     <div class="speed-head"><span>Top speed</span><b id="speedVal">70%</b></div>
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 6c-4.4 0-8 3-8 6.5V15h2v2h2v-2h8v2h2v-2h2v-2.5C20 9 16.4 6 12 6Zm0 2c2.7 0 5 1.6 5.8 3.8H6.2C7 9.6 9.3 8 12 8Z"/></svg>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.6865 18.4837V20.8431C18.6865 21.3883 18.6865 21.661 18.8559 21.8304C19.0253 21.9998 19.298 21.9998 19.8433 21.9998C20.3886 21.9998 20.6612 21.9998 20.8306 21.8304C21 21.661 21 21.3883 21 20.8431V18.1572C20.4966 18.4316 19.7825 18.4764 18.6865 18.4837Z"/><path fill="currentColor" d="M3 18.1572V20.8431C3 21.3883 3 21.661 3.1694 21.8304C3.3388 21.9998 3.61145 21.9998 4.15674 21.9998C4.70203 21.9998 4.97468 21.9998 5.14408 21.8304C5.31348 21.661 5.31348 21.3883 5.31348 20.8431V18.4837C4.21747 18.4764 3.50341 18.4316 3 18.1572Z"/><path fill="currentColor" fill-rule="evenodd" d="M18 9.51465C19.8856 9.51465 20.8283 9.51501 21.4141 10.1719C21.9997 10.8287 22 11.8857 22 14C22 16.1143 21.9997 17.1713 21.4141 17.8281C20.8283 18.485 19.8856 18.4854 18 18.4854H6C4.11438 18.4854 3.17172 18.485 2.58594 17.8281C2.00026 17.1713 2 16.1143 2 14C2 11.8857 2.00026 10.8287 2.58594 10.1719C3.17172 9.51501 4.11438 9.51465 6 9.51465H18ZM5.50586 11.5C4.67743 11.5 4.00586 12.1716 4.00586 13C4.00586 13.8284 4.67743 14.5 5.50586 14.5C6.33429 14.5 7.00586 13.8284 7.00586 13C7.00586 12.1716 6.33429 11.5 5.50586 11.5ZM18.5244 11.5C17.696 11.5 17.0244 12.1716 17.0244 13C17.0244 13.8284 17.696 14.5 18.5244 14.5C19.3528 14.5 20.0244 13.8284 20.0244 13C20.0244 12.1716 19.3528 11.5 18.5244 11.5Z" clip-rule="evenodd"/><path fill="currentColor" d="M12.7666 2C16.0028 2 17.1879 2.0003 18.1934 2.73535C19.0943 3.39435 20.2816 6.54292 20.5195 8.89258C20.4495 8.87858 20.3785 8.86631 20.3066 8.85547C19.6932 8.76299 18.9191 8.76465 18 8.76465H6C5.08088 8.76465 4.3068 8.76299 3.69336 8.85547C3.62084 8.86641 3.54914 8.87842 3.47852 8.89258C3.71648 6.54293 4.90572 3.3944 5.80664 2.73535C6.81212 2.00027 7.99779 2 11.2344 2H12.7666Z"/></svg>
     <input type="range" id="speed" min="20" max="100" step="5" value="70" aria-label="Top speed">
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m13 2-9 12h6l-1 8 9-12h-6l1-8Z"/></svg>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.66953 9.91436L8.73167 5.77133C10.711 3.09327 11.7007 1.75425 12.6241 2.03721C13.5474 2.32018 13.5474 3.96249 13.5474 7.24712V7.55682C13.5474 8.74151 13.5474 9.33386 13.926 9.70541L13.946 9.72466C14.3327 10.0884 14.9492 10.0884 16.1822 10.0884C18.4011 10.0884 19.5106 10.0884 19.8855 10.7613C19.8917 10.7724 19.8977 10.7837 19.9036 10.795C20.2576 11.4784 19.6152 12.3475 18.3304 14.0857L15.2683 18.2287C13.2889 20.9067 12.2992 22.2458 11.3758 21.9628C10.4525 21.6798 10.4525 20.0375 10.4525 16.7528L10.4526 16.4433C10.4526 15.2585 10.4526 14.6662 10.074 14.2946L10.054 14.2754C9.6673 13.9117 9.05079 13.9117 7.81775 13.9117C5.59888 13.9117 4.48945 13.9117 4.1145 13.2387C4.10829 13.2276 4.10225 13.2164 4.09639 13.205C3.74244 12.5217 4.3848 11.6526 5.66953 9.91436Z"/></svg>
   </section>
 
   <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive &middot; <kbd>Space</kbd> to stop</p>

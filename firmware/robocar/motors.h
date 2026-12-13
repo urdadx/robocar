@@ -8,6 +8,9 @@ class Motor {
   Motor(int enable, int dirA, int dirB, bool inverted)
       : enable_(enable), dirA_(dirA), dirB_(dirB), inverted_(inverted) {}
 
+  // Power multiplier for this wheel, to match a faster or slower motor (see LEFT_TRIM).
+  void setTrim(float trim) { trim_ = constrain(trim, 0.5f, 1.0f); }
+
   void begin() {
     pinMode(dirA_, OUTPUT);
     pinMode(dirB_, OUTPUT);
@@ -20,7 +23,7 @@ class Motor {
     if (inverted_) percent = -percent;
     float magnitude = fminf(fabsf(percent), 100.0f);
     int direction = magnitude < 1.0f ? 0 : (percent > 0 ? 1 : -1);
-    int duty = direction == 0 ? 0 : MIN_DUTY + (255 - MIN_DUTY) * magnitude / 100.0f;
+    int duty = direction == 0 ? 0 : (MIN_DUTY + (255 - MIN_DUTY) * magnitude / 100.0f) * trim_;
 
     // Starting from a stop (or reversing) needs more torque than keeping a wheel turning.
     uint32_t now = millis();
@@ -36,6 +39,7 @@ class Motor {
  private:
   int enable_, dirA_, dirB_;
   bool inverted_;
+  float trim_ = 1.0f;
   int direction_ = 0;
   uint32_t kickUntil_ = 0;
 };
@@ -46,6 +50,8 @@ class Drive {
   Drive(Motor &left, Motor &right) : left_(left), right_(right) {}
 
   void begin() {
+    left_.setTrim(LEFT_TRIM);
+    right_.setTrim(RIGHT_TRIM);
     left_.begin();
     right_.begin();
   }
