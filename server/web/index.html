@@ -42,8 +42,7 @@
   .video.live .rec i { background:var(--bad); animation:blink 1.2s steps(2) infinite; }
   .flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:3; }
   .flash.go { animation:flash .45s ease-out; }
-  .video::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 0 transparent; transition:box-shadow .15s; }
-  .video.moving::after { box-shadow:inset 0 0 0 3px var(--y); }
+  .video::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2; box-shadow:inset 0 0 0 3px var(--y); }
 
   /* ---------- controller card ---------- */
   /* Glossy yellow plastic: top lip highlight, darker bottom edge for thickness, soft sheen. */
@@ -98,7 +97,7 @@
   .bar small { font-size:8.5px; font-weight:800; letter-spacing:.1em; color:rgba(255,255,255,.45); }
 
   /* ---------- speed ---------- */
-  .speed { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:14px 16px 16px; border-radius:22px;
+  .speed { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:12px; padding:14px 16px 16px; border-radius:22px;
     background:linear-gradient(180deg, #ffffff, #efefea);
     box-shadow:inset 0 1px 0 #fff, inset 0 -3px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05), 0 8px 18px rgba(0,0,0,.07); }
   .speed .ic { width:22px; height:22px; color:var(--muted); }
@@ -217,7 +216,6 @@ window.robocar = (() => {
       });
       $('val' + id).textContent = Math.round(v) + '%';
     }
-    $('video').classList.toggle('moving', t !== 0 || s !== 0);
   }
 
   function setInput(t, s) {
@@ -385,9 +383,8 @@ window.robocar = (() => {
 
   <section class="speed">
     <div class="speed-head"><span>Top speed</span><b id="speedVal">70%</b></div>
-    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.6865 18.4837V20.8431C18.6865 21.3883 18.6865 21.661 18.8559 21.8304C19.0253 21.9998 19.298 21.9998 19.8433 21.9998C20.3886 21.9998 20.6612 21.9998 20.8306 21.8304C21 21.661 21 21.3883 21 20.8431V18.1572C20.4966 18.4316 19.7825 18.4764 18.6865 18.4837Z"/><path fill="currentColor" d="M3 18.1572V20.8431C3 21.3883 3 21.661 3.1694 21.8304C3.3388 21.9998 3.61145 21.9998 4.15674 21.9998C4.70203 21.9998 4.97468 21.9998 5.14408 21.8304C5.31348 21.661 5.31348 21.3883 5.31348 20.8431V18.4837C4.21747 18.4764 3.50341 18.4316 3 18.1572Z"/><path fill="currentColor" fill-rule="evenodd" d="M18 9.51465C19.8856 9.51465 20.8283 9.51501 21.4141 10.1719C21.9997 10.8287 22 11.8857 22 14C22 16.1143 21.9997 17.1713 21.4141 17.8281C20.8283 18.485 19.8856 18.4854 18 18.4854H6C4.11438 18.4854 3.17172 18.485 2.58594 17.8281C2.00026 17.1713 2 16.1143 2 14C2 11.8857 2.00026 10.8287 2.58594 10.1719C3.17172 9.51501 4.11438 9.51465 6 9.51465H18ZM5.50586 11.5C4.67743 11.5 4.00586 12.1716 4.00586 13C4.00586 13.8284 4.67743 14.5 5.50586 14.5C6.33429 14.5 7.00586 13.8284 7.00586 13C7.00586 12.1716 6.33429 11.5 5.50586 11.5ZM18.5244 11.5C17.696 11.5 17.0244 12.1716 17.0244 13C17.0244 13.8284 17.696 14.5 18.5244 14.5C19.3528 14.5 20.0244 13.8284 20.0244 13C20.0244 12.1716 19.3528 11.5 18.5244 11.5Z" clip-rule="evenodd"/><path fill="currentColor" d="M12.7666 2C16.0028 2 17.1879 2.0003 18.1934 2.73535C19.0943 3.39435 20.2816 6.54292 20.5195 8.89258C20.4495 8.87858 20.3785 8.86631 20.3066 8.85547C19.6932 8.76299 18.9191 8.76465 18 8.76465H6C5.08088 8.76465 4.3068 8.76299 3.69336 8.85547C3.62084 8.86641 3.54914 8.87842 3.47852 8.89258C3.71648 6.54293 4.90572 3.3944 5.80664 2.73535C6.81212 2.00027 7.99779 2 11.2344 2H12.7666Z"/></svg>
-    <input type="range" id="speed" min="20" max="100" step="5" value="70" aria-label="Top speed">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.66953 9.91436L8.73167 5.77133C10.711 3.09327 11.7007 1.75425 12.6241 2.03721C13.5474 2.32018 13.5474 3.96249 13.5474 7.24712V7.55682C13.5474 8.74151 13.5474 9.33386 13.926 9.70541L13.946 9.72466C14.3327 10.0884 14.9492 10.0884 16.1822 10.0884C18.4011 10.0884 19.5106 10.0884 19.8855 10.7613C19.8917 10.7724 19.8977 10.7837 19.9036 10.795C20.2576 11.4784 19.6152 12.3475 18.3304 14.0857L15.2683 18.2287C13.2889 20.9067 12.2992 22.2458 11.3758 21.9628C10.4525 21.6798 10.4525 20.0375 10.4525 16.7528L10.4526 16.4433C10.4526 15.2585 10.4526 14.6662 10.074 14.2946L10.054 14.2754C9.6673 13.9117 9.05079 13.9117 7.81775 13.9117C5.59888 13.9117 4.48945 13.9117 4.1145 13.2387C4.10829 13.2276 4.10225 13.2164 4.09639 13.205C3.74244 12.5217 4.3848 11.6526 5.66953 9.91436Z"/></svg>
+    <input type="range" id="speed" min="20" max="100" step="5" value="70" aria-label="Top speed">
   </section>
 
   <p class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive &middot; <kbd>Space</kbd> to stop</p>
