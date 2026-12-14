@@ -17,6 +17,12 @@
 #include "motors.h"
 #include "page.h"
 
+// Roguepunk for the page title, if `make` found the font. Without it the page uses its fallback.
+#if __has_include("font.h")
+#include "font.h"
+#define HAS_TITLE_FONT 1
+#endif
+
 #if __has_include("secrets.h")
 #include "secrets.h"
 #endif
@@ -128,6 +134,13 @@ void setup() {
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     request->send(200, "text/html", PAGE);
   });
+#ifdef HAS_TITLE_FONT
+  server.on("/title.ttf", HTTP_GET, [](AsyncWebServerRequest *request) {
+    AsyncWebServerResponse *response = request->beginResponse(200, "font/ttf", TITLE_FONT, TITLE_FONT_len);
+    response->addHeader("Cache-Control", "public, max-age=31536000, immutable");
+    request->send(response);
+  });
+#endif
   server.onNotFound([](AsyncWebServerRequest *request) { request->send(404); });
   server.begin();
 }

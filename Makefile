@@ -7,7 +7,10 @@ PI     ?= wahabspi
 
 .PHONY: build flash monitor secrets pi dev
 
-build:
+# The title font, built into the firmware from the same git-ignored file the Pi serves.
+FONT := server/web/fonts/Roguepunk.ttf
+
+build: $(if $(wildcard $(FONT)),$(SKETCH)/font.h)
 	$(CLI) compile --fqbn $(FQBN) --build-path build $(SKETCH)
 
 flash: build
@@ -23,6 +26,13 @@ secrets: $(SKETCH)/secrets.h
 $(SKETCH)/secrets.h:
 	cp $(SKETCH)/secrets.example.h $@
 	@echo "Created $@. Put your Wi-Fi name and password in it."
+
+$(SKETCH)/font.h: $(FONT)
+	@echo "// Generated from $(FONT) by make. Not in git: the font is for personal use only." > $@
+	@echo "#pragma once" >> $@
+	@echo "#include <stdint.h>" >> $@
+	@echo "#include <stddef.h>" >> $@
+	xxd -i -n TITLE_FONT $< | sed 's/^unsigned char/const uint8_t/; s/^unsigned int/const size_t/' >> $@
 
 # Build the Pi server and install it on the Pi; it starts now and on every boot.
 pi:
