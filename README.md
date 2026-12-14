@@ -2,8 +2,8 @@
 
 ### A remote controlled robot car made with esp32 + raspberry pi. (WIP)
 <p align="center">
-  <img src="image.png" alt="Robocar parts laid out for assembly" width="49%">
-  <img src="phase0.jpeg" alt="Initial assembled robocar prototype" width="49%">
+  <img src="phase0.jpeg" alt="Initial assembled robocar prototype" width="66%">
+  <img src="controller.jpg" alt="The phone controller: live camera, joystick, wheel gauges and status dock" width="30%">
 </p>
 
 Drive the car from your phone with live video from its camera. The ESP32 drives the motors; a Go server on the Raspberry Pi serves the controller page, streams the camera over WebRTC, and relays the joystick to the ESP32.
