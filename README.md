@@ -2,7 +2,7 @@
 
 ### A remote controlled robot car made with esp32 + raspberry pi. (WIP)
 <p align="center">
-  <img src="phase0.jpeg" alt="Initial assembled robocar prototype" width="66%">
+  <img src="phase0.jpeg" alt="The robocar: Raspberry Pi with camera, ESP32, L298N driver and AA pack on a clear chassis" width="66%">
   <img src="controller.jpg" alt="The phone controller: live camera, joystick, wheel gauges and status dock" width="30%">
 </p>
 
