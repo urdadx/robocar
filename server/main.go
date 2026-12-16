@@ -35,7 +35,7 @@ func main() {
 	width := flag.Int("width", 1024, "video width")
 	height := flag.Int("height", 768, "video height")
 	fps := flag.Int("fps", 30, "video frame rate")
-	bitrate := flag.Int("bitrate", 2_500_000, "video bitrate, bits per second")
+	bitrate := flag.Int("bitrate", 4_000_000, "video bitrate, bits per second")
 	flag.Parse()
 
 	w, h, f, b := strconv.Itoa(*width), strconv.Itoa(*height), strconv.Itoa(*fps), strconv.Itoa(*bitrate)
