@@ -2,7 +2,7 @@
 // joystick commands to the ESP32.
 //
 //	GET  /          controller page
-//	POST /webrtc    WebRTC offer (SDP) in, answer out: live H.264 camera video
+//	POST /webrtc    WebRTC offer (SDP) in, answer out: live H.264 camera video (also for the car's page)
 //	GET  /ws        WebSocket. Browser to Pi: "drive <throttle> <steer>", "stop", "ping <n>".
 //	                Pi to browser, JSON: {"type":"status",...} when anything changes,
 //	                {"type":"pong","n":<n>} in reply to a ping.
@@ -68,7 +68,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", withCaching(http.FileServerFS(web)))
 	mux.HandleFunc("GET /ws", socketHandler(car, cam))
-	mux.HandleFunc("POST /webrtc", video.offerHandler)
+	mux.HandleFunc("POST /webrtc", allowOrigin("http://"+*carHost, video.offerHandler))
 
 	log.Printf("RoboCar server on %s, car at %s, camera %s", *addr, *carHost, *camMode)
 	log.Fatal(http.ListenAndServe(*addr, mux))
@@ -191,4 +191,16 @@ func withCaching(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// allowOrigin lets pages from one other site read h's responses: the ESP32's backup page,
+// so it can show the camera too. Pages from any other site still can't.
+func allowOrigin(origin string, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Origin")
+		if r.Header.Get("Origin") == origin {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+		}
+		h(w, r)
+	}
 }

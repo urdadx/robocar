@@ -1,7 +1,8 @@
 #pragma once
 
-// The backup phone control page, served at /. Driving only, no camera: use it when the Pi
-// is off. A yellow controller with the joystick on the left and the wheel gauges on the right.
+// The backup phone control page, served at /, for when the Pi's own page isn't open. The camera
+// screen asks the Pi (pi.local) for video, so it shows the live view when the Pi is on and
+// "No camera" when it's off. Below it: the joystick and the wheel gauges.
 // Joystick art: Kenney "Mobile Controls" (CC0), www.kenney.nl.
 const char PAGE[] = R"page(<!doctype html>
 <html lang="en">
@@ -27,15 +28,18 @@ const char PAGE[] = R"page(<!doctype html>
   button { font:inherit; color:inherit; cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; }
   button:focus-visible, #pad:focus-visible { outline:3px solid #1d6fe0; outline-offset:3px; }
 
-  /* A fixed-size yellow controller card, centred on the page, sized like the Pi controller. */
-  .app { width:min(100%, 428px); display:flex; flex-direction:column; gap:18px; padding:16px 20px 18px; border-radius:30px;
+  /* The camera screen on top, then the yellow controller, as one column centred on the page. */
+  .app { width:min(100%, 428px); display:flex; flex-direction:column; gap:18px; }
+  .card { position:relative; isolation:isolate; display:flex; flex-direction:column; gap:18px; padding:16px 20px 18px; border-radius:30px;
     background:
       radial-gradient(120% 70% at 30% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
-      linear-gradient(180deg, #ffe066 0%, var(--y) 45%, #fcc419 85%, #f2b705 100%);
+      linear-gradient(180deg, #ffe066 0%, var(--y) 50%, #fcc81f 100%);
     box-shadow:
       inset 0 2px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.25),
-      inset 0 -5px 0 rgba(176,124,0,.28), inset 0 -10px 18px rgba(176,124,0,.12),
-      0 2px 0 #e0a800, 0 16px 28px rgba(214,160,0,.32); }
+      0 1px 2px rgba(0,0,0,.08), 0 12px 28px -8px rgba(0,0,0,.18); }
+  /* Soft sheen along the top edge, as on the Pi controller. */
+  .card::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1;
+    background:radial-gradient(ellipse 75% 38% at 50% 2%, rgba(255,255,255,.5), rgba(255,255,255,0) 72%); }
 
   header { display:flex; align-items:center; gap:10px; }
   h1 { flex:1; margin:0; font:400 26px/1 "Roguepunk", var(--font); color:#111114; }
@@ -77,6 +81,38 @@ const char PAGE[] = R"page(<!doctype html>
   .led { width:12px; height:12px; border-radius:50%; background:var(--bad); box-shadow:0 0 0 3px rgba(255,77,61,.2); }
   [data-link=online] .led { background:var(--ok); box-shadow:0 0 0 3px rgba(47,191,113,.2); }
 
+  /* Camera screen: a glossy black bezel with a silver screw in each corner, like the Pi page's. */
+  .screen { --in:18px; --screw:18px; --sp:calc(var(--in) * .625 - var(--screw) / 2);
+    position:relative; aspect-ratio:4/3; border-radius:12px; overflow:hidden; isolation:isolate;
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.1), 0 12px 28px rgba(0,0,0,.22);
+    background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='h' cx='35%' cy='30%' r='80%'%3E%3Cstop offset='0' stop-color='%23f6f6f8'/%3E%3Cstop offset='.4' stop-color='%23b3b5bc'/%3E%3Cstop offset='1' stop-color='%2345474d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12.9' r='10.6' fill='%23000' opacity='.6'/%3E%3Ccircle cx='12' cy='12' r='10' fill='%232a2b30'/%3E%3Ccircle cx='12' cy='12' r='9' fill='url(%23h)'/%3E%3Cg transform='rotate(22 12 12)' stroke-linecap='round'%3E%3Cpath d='M12 6.2v11.6M6.2 12h11.6' stroke='%231f2024' stroke-width='2.4'/%3E%3Cpath d='M12.9 7v3.9M17 12.9h-3.9' stroke='%23fff' stroke-opacity='.45' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") left var(--sp) top var(--sp) / var(--screw) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='h' cx='35%' cy='30%' r='80%'%3E%3Cstop offset='0' stop-color='%23f6f6f8'/%3E%3Cstop offset='.4' stop-color='%23b3b5bc'/%3E%3Cstop offset='1' stop-color='%2345474d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12.9' r='10.6' fill='%23000' opacity='.6'/%3E%3Ccircle cx='12' cy='12' r='10' fill='%232a2b30'/%3E%3Ccircle cx='12' cy='12' r='9' fill='url(%23h)'/%3E%3Cg transform='rotate(-14 12 12)' stroke-linecap='round'%3E%3Cpath d='M12 6.2v11.6M6.2 12h11.6' stroke='%231f2024' stroke-width='2.4'/%3E%3Cpath d='M12.9 7v3.9M17 12.9h-3.9' stroke='%23fff' stroke-opacity='.45' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") right var(--sp) top var(--sp) / var(--screw) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='h' cx='35%' cy='30%' r='80%'%3E%3Cstop offset='0' stop-color='%23f6f6f8'/%3E%3Cstop offset='.4' stop-color='%23b3b5bc'/%3E%3Cstop offset='1' stop-color='%2345474d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12.9' r='10.6' fill='%23000' opacity='.6'/%3E%3Ccircle cx='12' cy='12' r='10' fill='%232a2b30'/%3E%3Ccircle cx='12' cy='12' r='9' fill='url(%23h)'/%3E%3Cg transform='rotate(57 12 12)' stroke-linecap='round'%3E%3Cpath d='M12 6.2v11.6M6.2 12h11.6' stroke='%231f2024' stroke-width='2.4'/%3E%3Cpath d='M12.9 7v3.9M17 12.9h-3.9' stroke='%23fff' stroke-opacity='.45' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") left var(--sp) bottom var(--sp) / var(--screw) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='h' cx='35%' cy='30%' r='80%'%3E%3Cstop offset='0' stop-color='%23f6f6f8'/%3E%3Cstop offset='.4' stop-color='%23b3b5bc'/%3E%3Cstop offset='1' stop-color='%2345474d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='12.9' r='10.6' fill='%23000' opacity='.6'/%3E%3Ccircle cx='12' cy='12' r='10' fill='%232a2b30'/%3E%3Ccircle cx='12' cy='12' r='9' fill='url(%23h)'/%3E%3Cg transform='rotate(8 12 12)' stroke-linecap='round'%3E%3Cpath d='M12 6.2v11.6M6.2 12h11.6' stroke='%231f2024' stroke-width='2.4'/%3E%3Cpath d='M12.9 7v3.9M17 12.9h-3.9' stroke='%23fff' stroke-opacity='.45' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E") right var(--sp) bottom var(--sp) / var(--screw) no-repeat,
+      linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 38%, #0000 52%),
+      radial-gradient(120% 60% at 30% 0%, rgba(255,255,255,.12), #0000 60%),
+      linear-gradient(180deg, #2e2e34, #141417 60%, #0a0a0c); }
+  .screen > video, .screen > .empty, .screen > .chip { position:absolute; }
+  .screen > video, .screen > .empty { inset:var(--in); width:calc(100% - 2 * var(--in)); height:calc(100% - 2 * var(--in));
+    border-radius:5px; object-fit:cover; background:#0b0b0d; }
+  .screen > video { opacity:0; transition:opacity .4s; }
+  .screen.live > video { opacity:1; }
+  .screen > .empty { display:grid; place-content:center; justify-items:center; gap:6px; text-align:center; }
+  .screen.live > .empty { display:none; }
+  .empty b { font-size:14px; font-weight:700; color:#d8d8de; }
+  .empty span { font-size:12px; font-weight:600; color:#8e8e98; }
+  .screen::after { content:""; position:absolute; inset:var(--in); border-radius:5px; pointer-events:none; z-index:2;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.7), inset 0 2px 6px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08); }
+  .chip { top:calc(var(--in) + 10px); left:calc(var(--in) + 10px); z-index:3; display:inline-flex; align-items:center; gap:6px;
+    height:24px; padding:0 10px; border-radius:999px; background:rgba(15,15,18,.55); color:#fff; font-size:11px; font-weight:800;
+    letter-spacing:.04em; -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+  .chip i { width:7px; height:7px; border-radius:50%; background:#9a9aa3; }
+  .screen.live .chip i { background:var(--bad); animation:blink 1.2s steps(2) infinite; }
+
+
+  @keyframes blink { 50% { opacity:.3; } }
+
   @media (prefers-reduced-motion:reduce) { *, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -91,35 +127,43 @@ const char PAGE[] = R"page(<!doctype html>
 </svg>
 
 <div class="app" id="app" data-link="connecting">
-  <header>
-    <h1>ROBOCAR</h1>
-    <i class="led" id="led" role="img" aria-label="Connecting to the car" title="Connecting to the car"></i>
-  </header>
+  <section class="screen" id="screen">
+    <video id="cam" autoplay muted playsinline disablepictureinpicture aria-label="Live view from the car's camera"></video>
+    <div class="empty"><b>No camera</b><span id="camHint">Looking for the Pi&hellip;</span></div>
+    <span class="chip"><i></i><span id="liveTxt">NO VIDEO</span></span>
+  </section>
 
-  <main class="deck">
-    <div class="control">
-      <div id="pad" tabindex="0" role="application" aria-label="Drive joystick. Arrow keys or W A S D also drive; Space stops.">
-        <svg viewBox="0 0 128 128" aria-hidden="true">
-          <path fill="url(#gPad)" d="M128 64Q128 90.5 109.25 109.25 90.5 128 64 128 37.5 128 18.75 109.25 7.45 97.95 2.95 83.8 0 74.5 0 64 0 53.5 2.95 44.2 7.45 30.05 18.75 18.75 37.5 0 64 0 90.5 0 109.25 18.75 128 37.5 128 64M105 23Q88 6 64 6 40 6 23 23 6 40 6 64 6 88 23 105 40 122 64 122 88 122 105 105 122 88 122 64 122 40 105 23"/>
-          <path fill="#1E1E23" stroke="#151519" d="M105 23Q122 40 122 64 122 88 105 105 88 122 64 122 40 122 23 105 6 88 6 64 6 40 23 23 40 6 64 6 88 6 105 23"/>
-        </svg>
-        <div id="knob">
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <path fill="url(#gLight0)" d="M32 61Q44 61 52.5 52.5 61 44 61 32 61 20 52.5 11.5 44 3 32 3 20 3 11.5 11.5 3 20 3 32 3 44 11.5 52.5 20 61 32 61M64 32Q64 45.25 54.6 54.6 45.25 64 32 64 18.75 64 9.35 54.6 0 45.25 0 32 0 18.75 9.35 9.35 18.75 0 32 0 45.25 0 54.6 9.35 64 18.75 64 32"/>
-            <path fill="url(#gLight1)" stroke="#FFFFFF" d="M32 61Q20 61 11.5 52.5 3 44 3 32 3 20 11.5 11.5 20 3 32 3 44 3 52.5 11.5 61 20 61 32 61 44 52.5 52.5 44 61 32 61"/>
+  <div class="card">
+    <header>
+      <h1>ROBOCAR</h1>
+      <i class="led" id="led" role="img" aria-label="Connecting to the car" title="Connecting to the car"></i>
+    </header>
+
+
+    <main class="deck">
+      <div class="control">
+        <div id="pad" tabindex="0" role="application" aria-label="Drive joystick. Arrow keys or W A S D also drive; Space stops.">
+          <svg viewBox="0 0 128 128" aria-hidden="true">
+            <path fill="url(#gPad)" d="M128 64Q128 90.5 109.25 109.25 90.5 128 64 128 37.5 128 18.75 109.25 7.45 97.95 2.95 83.8 0 74.5 0 64 0 53.5 2.95 44.2 7.45 30.05 18.75 18.75 37.5 0 64 0 90.5 0 109.25 18.75 128 37.5 128 64M105 23Q88 6 64 6 40 6 23 23 6 40 6 64 6 88 23 105 40 122 64 122 88 122 105 105 122 88 122 64 122 40 105 23"/>
+            <path fill="#1E1E23" stroke="#151519" d="M105 23Q122 40 122 64 122 88 105 105 88 122 64 122 40 122 23 105 6 88 6 64 6 40 23 23 40 6 64 6 88 6 105 23"/>
           </svg>
+          <div id="knob">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <path fill="url(#gLight0)" d="M32 61Q44 61 52.5 52.5 61 44 61 32 61 20 52.5 11.5 44 3 32 3 20 3 11.5 11.5 3 20 3 32 3 44 11.5 52.5 20 61 32 61M64 32Q64 45.25 54.6 54.6 45.25 64 32 64 18.75 64 9.35 54.6 0 45.25 0 32 0 18.75 9.35 9.35 18.75 0 32 0 45.25 0 54.6 9.35 64 18.75 64 32"/>
+              <path fill="url(#gLight1)" stroke="#FFFFFF" d="M32 61Q20 61 11.5 52.5 3 44 3 32 3 20 11.5 11.5 20 3 32 3 44 3 52.5 11.5 61 20 61 32 61 44 52.5 52.5 44 61 32 61"/>
+            </svg>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="wheels" aria-label="Wheel power">
-      <div class="bars">
-        <div class="bar"><b id="valL">0%</b><div class="gauge" id="gaugeL" aria-hidden="true"></div><small>LEFT</small></div>
-        <div class="bar"><b id="valR">0%</b><div class="gauge" id="gaugeR" aria-hidden="true"></div><small>RIGHT</small></div>
+      <div class="wheels" aria-label="Wheel power">
+        <div class="bars">
+          <div class="bar"><b id="valL">0%</b><div class="gauge" id="gaugeL" aria-hidden="true"></div><small>LEFT</small></div>
+          <div class="bar"><b id="valR">0%</b><div class="gauge" id="gaugeR" aria-hidden="true"></div><small>RIGHT</small></div>
+        </div>
       </div>
-    </div>
-  </main>
-
+    </main>
+  </div>
 </div>
 
 <script>
@@ -241,7 +285,45 @@ document.addEventListener('keyup', e => { const k = keyOf(e); if (k) { held.dele
 window.addEventListener('blur', stopAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
 
+// ---------- camera ----------
+// The camera is on the Pi, which streams it over WebRTC. Post an offer to the Pi and play the
+// answer's track; retry while the Pi is off. ?pi=<host> for a Pi with another name.
+const PI = new URLSearchParams(location.search).get('pi') || 'pi.local';
+function initVideo() {
+  const box = $('screen'), el = $('cam');
+  let pc, retry;
+  async function start() {
+    clearTimeout(retry);
+    if (pc) pc.close();
+    const mine = pc = new RTCPeerConnection();
+    const tr = pc.addTransceiver('video', { direction:'recvonly' });
+    // Play frames as soon as they arrive instead of building up a smoothing buffer.
+    if ('jitterBufferTarget' in tr.receiver) tr.receiver.jitterBufferTarget = 0;
+    pc.ontrack = e => { el.srcObject = new MediaStream([e.track]); el.play().catch(() => {}); };
+    pc.onconnectionstatechange = () => {
+      if (mine === pc && ['failed', 'disconnected', 'closed'].includes(pc.connectionState)) again();
+    };
+    try {
+      await pc.setLocalDescription(await pc.createOffer());
+      await new Promise(done => {
+        if (pc.iceGatheringState === 'complete') return done();
+        pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done());
+        setTimeout(done, 1500);
+      });
+      // text/plain keeps this a "simple" cross-site request, so the browser skips the preflight.
+      const res = await fetch(`http://${PI}/webrtc`, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:pc.localDescription.sdp });
+      if (!res.ok) throw new Error(await res.text());
+      await pc.setRemoteDescription({ type:'answer', sdp:await res.text() });
+      $('camHint').textContent = 'Starting the camera…';
+    } catch { $('camHint').textContent = `Pi not found at ${PI}`; again(); }
+  }
+  function again() { box.classList.remove('live'); $('liveTxt').textContent = 'NO VIDEO'; clearTimeout(retry); retry = setTimeout(start, 3000); }
+  el.addEventListener('playing', () => { box.classList.add('live'); $('liveTxt').textContent = 'LIVE'; });
+  start();
+}
+
 connect();
+initVideo();
 </script>
 </body>
 </html>
