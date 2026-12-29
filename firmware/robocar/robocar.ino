@@ -6,6 +6,7 @@
 //
 //   drive <throttle> <steer>   both -100..100; repeat at least every 400 ms
 //   stop
+//   look <position>           turn the camera, -100 (left) to 100 (right), 0 is ahead
 //   ping <n>                   car replies "pong <n>"
 
 #include <WiFi.h>
@@ -14,6 +15,7 @@
 #include <ESPAsyncWebServer.h>
 
 #include "config.h"
+#include "look.h"
 #include "motors.h"
 #include "page.h"
 
@@ -38,19 +40,23 @@ Motor motorA(PIN_ENA, PIN_IN1, PIN_IN2, INVERT_LEFT);
 Motor motorB(PIN_ENB, PIN_IN3, PIN_IN4, INVERT_RIGHT);
 Drive drive(SWAP_SIDES ? motorB : motorA, SWAP_SIDES ? motorA : motorB);
 
+Look look;
+
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 
 volatile uint32_t lastCommandAt = 0;
 
 void handleCommand(AsyncWebSocketClient *client, const char *line) {
-  long throttle, steer;
+  long throttle, steer, position;
   unsigned long n;
   if (sscanf(line, "drive %ld %ld", &throttle, &steer) == 2) {
     lastCommandAt = millis();
     drive.set(throttle, steer);
   } else if (strcmp(line, "stop") == 0) {
     drive.stop();
+  } else if (sscanf(line, "look %ld", &position) == 1) {
+    look.set(constrain(position, -100L, 100L));
   } else if (sscanf(line, "ping %lu", &n) == 1) {
     client->printf("pong %lu", n);
   } else {
@@ -152,6 +158,7 @@ void loop() {
   // Signed so a command that lands after `now` was read doesn't look ancient.
   if ((int32_t)(now - lastCommandAt) > (int32_t)COMMAND_TIMEOUT_MS) drive.stop();
   drive.update((now - lastUpdate) / 1000.0f);
+  look.update((now - lastUpdate) / 1000.0f);
   lastUpdate = now;
 
   static uint32_t lastLog = 0;

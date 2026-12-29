@@ -10,6 +10,7 @@ constexpr int PIN_IN3 = 14;
 constexpr int PIN_IN4 = 33;  // not GPIO 12: that's a boot strapping pin
 constexpr int PIN_ENB = 13;  // right motor speed
 constexpr int PIN_LED = 2;   // on-board LED
+constexpr int PIN_LOOK = 15;  // camera servo signal
 
 // Flip one of these instead of rewiring if a wheel spins the wrong way.
 constexpr bool INVERT_LEFT = false;
@@ -31,6 +32,11 @@ constexpr int MIN_DUTY = 160;
 constexpr uint32_t KICK_MS = 80;
 // Max change in motor output, in percent per second. Softens current spikes on the AA pack.
 constexpr float RAMP_PER_SEC = 600.0f;
+// Camera servo. Set LOOK_INVERT if it turns the wrong way; lower the range if the ribbon pulls.
+constexpr bool LOOK_INVERT = false;
+constexpr float LOOK_CENTER_DEG = 90;
+constexpr float LOOK_RANGE_DEG = 60;  // each way from the centre
+constexpr float LOOK_DEG_PER_SEC = 120;
 // Motors stop if no command arrives for this long.
 constexpr uint32_t COMMAND_TIMEOUT_MS = 400;
 

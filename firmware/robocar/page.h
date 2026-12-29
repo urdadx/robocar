@@ -97,6 +97,7 @@ const char PAGE[] = R"page(<!doctype html>
   .screen > video, .screen > .empty { inset:var(--in); width:calc(100% - 2 * var(--in)); height:calc(100% - 2 * var(--in));
     border-radius:5px; object-fit:cover; background:#0b0b0d; }
   .screen > video { opacity:0; transition:opacity .4s; }
+  .screen { touch-action:none; cursor:ew-resize; }
   .screen.live > video { opacity:1; }
   .screen > .empty { display:grid; place-content:center; justify-items:center; gap:6px; text-align:center; }
   .screen.live > .empty { display:none; }
@@ -322,8 +323,40 @@ function initVideo() {
   start();
 }
 
+// ---------- turning the camera ----------
+// Drag left or right on the picture to turn the camera; double-tap to face ahead again.
+function initLook() {
+  const box = $('screen');
+  let look = 0, from = 0, startX = null, moved = false, lastTap = 0, timer = 0;
+  // At most 20 commands a second, always ending on the newest position.
+  const turn = v => {
+    look = Math.max(-100, Math.min(100, v));
+    if (!timer) timer = setTimeout(() => { timer = 0; send(`look ${Math.round(look)}`); }, 50);
+  };
+  box.addEventListener('pointerdown', e => {
+    if (startX !== null) return;
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    startX = e.clientX; from = look; moved = false;
+  });
+  box.addEventListener('pointermove', e => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 6) moved = true;
+    if (moved) turn(from + dx / box.clientWidth * 200);
+  });
+  box.addEventListener('pointerup', e => {
+    if (startX !== null && !moved) {
+      if (e.timeStamp - lastTap < 350) { buzz(8); turn(0); }
+      lastTap = e.timeStamp;
+    }
+    startX = null;
+  });
+  box.addEventListener('pointercancel', () => { startX = null; });
+}
+
 connect();
 initVideo();
+initLook();
 </script>
 </body>
 </html>

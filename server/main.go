@@ -3,7 +3,7 @@
 //
 //	GET  /          controller page
 //	POST /webrtc    WebRTC offer (SDP) in, answer out: live H.264 camera video (also for the car's page)
-//	GET  /ws        WebSocket. Browser to Pi: "drive <throttle> <steer>", "stop", "ping <n>".
+//	GET  /ws        WebSocket. Browser to Pi: "drive <throttle> <steer>", "stop", "look <position>", "ping <n>".
 //	                Pi to browser, JSON: {"type":"status",...} when anything changes,
 //	                {"type":"pong","n":<n>} in reply to a ping.
 package main
@@ -153,6 +153,10 @@ func socketHandler(car *Car, cam *Camera) http.HandlerFunc {
 			case strings.HasPrefix(msg, "drive "):
 				if _, err := fmt.Sscanf(msg, "drive %d %d", &t, &s); err == nil {
 					car.Send(fmt.Sprintf("drive %d %d", clamp(t), clamp(s)))
+				}
+			case strings.HasPrefix(msg, "look "):
+				if _, err := fmt.Sscanf(msg, "look %d", &t); err == nil {
+					car.Send(fmt.Sprintf("look %d", clamp(t)))
 				}
 			case msg == "stop":
 				car.Send("stop")

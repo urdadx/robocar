@@ -238,6 +238,47 @@ window.robocar = (() => {
     start();
   }
 
+  // Turning the camera: drag the picture sideways; double-tap to face ahead again. The wheel
+  // on the picture shows only during a drag.
+  function initLook() {
+    const box = $('video'), wheel = $('look');
+    let look = 0, timer = 0, id = null, startX = 0, from = 0, moved = false, lastTap = 0, hide = 0;
+    const turn = v => {
+      look = Math.max(-100, Math.min(100, v));
+      wheel.style.setProperty('--look', look);
+      wheel.setAttribute('aria-valuenow', Math.round(look));
+      // At most 20 commands a second, always ending on the newest position.
+      if (!timer) timer = setTimeout(() => { timer = 0; send(`look ${Math.round(look)}`); }, 50);
+    };
+    box.addEventListener('pointerdown', e => {
+      if (id !== null) return;
+      try { box.setPointerCapture(e.pointerId); } catch {}
+      id = e.pointerId; startX = e.clientX; from = look; moved = false;
+    });
+    box.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 6) { moved = true; clearTimeout(hide); wheel.classList.add('on'); }
+      if (moved) turn(from + dx / box.clientWidth * 200);
+    });
+    const release = () => { id = null; hide = setTimeout(() => wheel.classList.remove('on'), 500); };
+    box.addEventListener('pointerup', e => {
+      if (e.pointerId !== id) return;
+      release();
+      if (moved) return;
+      if (e.timeStamp - lastTap < 350) { buzz(8); turn(0); }
+      lastTap = e.timeStamp;
+    });
+    box.addEventListener('pointercancel', e => { if (e.pointerId === id) release(); });
+    // Arrow keys turn the camera while the wheel has focus, instead of driving.
+    wheel.addEventListener('keydown', e => {
+      const step = { ArrowLeft: -10, ArrowRight: 10 }[e.key];
+      if (!step && e.key !== 'Home') return;
+      e.preventDefault(); e.stopPropagation();
+      turn(step ? look + step : 0);
+    });
+  }
+
   // Save the frame on screen as a JPEG.
   function snapshot() {
     const el = $('cam');
@@ -353,6 +394,6 @@ window.robocar = (() => {
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawers(); });
 
-  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initDpad(); initFullscreen(); document.querySelectorAll('.drawer').forEach(initDrawerSwipe); setControls(localStorage.getItem('robocar.controls')); initSpeed(); setTimeout(bootSweep, 150); initVideo(); connect(); });
+  document.addEventListener('DOMContentLoaded', () => { initGauges(); initPad(); initDpad(); initFullscreen(); document.querySelectorAll('.drawer').forEach(initDrawerSwipe); setControls(localStorage.getItem('robocar.controls')); initSpeed(); setTimeout(bootSweep, 150); initVideo(); initLook(); connect(); });
   return { snapshot, setControls, toggleFullscreen, openGallery, openSettings, closeDrawers, backToGrid, savePhoto, deletePhoto };
 })();

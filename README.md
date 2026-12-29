@@ -20,6 +20,8 @@ Drive the car from your phone with live video from its camera. The ESP32 drives 
 | GPIO 13 | ENB   |
 | GND     | GND   |
 
+Camera servo: signal to GPIO 15, red to VIN (5V), brown to GND. Drag the video sideways to turn it; double-tap to centre.
+
 Remove the ENA/ENB jumpers on the L298N.
 
 ## Run
