@@ -9,8 +9,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>RoboCar</title>
-<link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script src="/controls.js"></script>
 <script src="/app.js"></script>
 </head>
 <body>
@@ -35,6 +36,7 @@
       <span class="chip sig-chip off" id="carChip" data-bars="0" title="Link to the car"><span class="sig" aria-hidden="true"><b></b><b></b><b></b><b></b></span></span>
     </div>
     <div class="look" id="look" role="slider" tabindex="0" aria-label="Turn the camera" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"></div>
+    <b class="look-deg" id="lookDeg" aria-hidden="true">0°</b>
     <div class="flash" id="flash"></div>
   </section>
 

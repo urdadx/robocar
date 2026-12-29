@@ -167,18 +167,27 @@ const char PAGE[] = R"page(<!doctype html>
   </div>
 </div>
 
+<script src="/controls.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const app = $('app'), pad = $('pad'), knob = $('knob');
+// The camera is on the Pi. ?pi=<host> for a Pi with another name.
+const PI = new URLSearchParams(location.search).get('pi') || 'pi.local';
+let ws;
 
-let ws, throttle = 0, steer = 0, active = false;
-
-const buzz = ms => navigator.vibrate && navigator.vibrate(ms);
-
-// ---------- car link ----------
 // The LED's label and tooltip keep the details: connected or not, and the lag.
-function setLink(state, status) { app.dataset.link = state; setLedLabel(status); }
+function setLink(state, status) { $('app').dataset.link = state; setLedLabel(status); }
 function setLedLabel(text) { $('led').title = text; $('led').setAttribute('aria-label', text); }
+
+function send(text) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(text); }
+
+const controls = initControls({
+  send, screen: $('screen'), webrtcUrl: `http://${PI}/webrtc`,
+  onVideo(state) {
+    $('liveTxt').textContent = state === 'live' ? 'LIVE' : 'NO VIDEO';
+    if (state === 'starting') $('camHint').textContent = 'Starting the camera…';
+    if (state === 'failed') $('camHint').textContent = `Pi not found at ${PI}`;
+  },
+});
 
 function connect() {
   ws = new WebSocket(`ws://${location.host}/ws`);
@@ -187,176 +196,11 @@ function connect() {
   ws.onmessage = e => {
     const [kind, value] = e.data.split(' ');
     if (kind === 'pong') setLedLabel(`Car connected · ${Math.round(performance.now() - Number(value))} ms`);
+    if (kind === 'look') controls.setLook(Number(value));
   };
 }
-
-function send(text) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(text); }
-
-// ---------- wheel gauges ----------
-// SEGS forward segments above the centre line, SEGS reverse below.
-// gauges.L/R hold forward segments (centre outward) then reverse ones (centre outward).
-const SEGS = 5, gauges = {};
-for (const id of ['L', 'R']) {
-  const el = $('gauge' + id), fwd = [], rev = [];
-  for (let i = 0; i < SEGS; i++) {
-    const f = document.createElement('i'), r = document.createElement('i');
-    f.className = r.className = i >= SEGS - 1 ? 'hi' : i >= 2 ? 'mid' : '';
-    fwd.push(f); rev.push(r);
-  }
-  el.append(...[...fwd].reverse(), document.createElement('hr'), ...rev);
-  gauges[id] = [...fwd, ...rev];
-}
-
-// Same mixing as the car, so the gauges show what the motors will do.
-function showWheels(t, s) {
-  let l = t + s, r = t - s;
-  const peak = Math.max(Math.abs(l), Math.abs(r));
-  if (peak > 100) { l = l * 100 / peak; r = r * 100 / peak; }
-  for (const [id, v] of [['L', l], ['R', r]]) {
-    gauges[id].forEach((seg, i) => {
-      const share = (i < SEGS ? v : -v) / (100 / SEGS) - i % SEGS;
-      seg.style.setProperty('--a', Math.max(0, Math.min(1, share)).toFixed(2));
-    });
-    $('val' + id).textContent = Math.round(v) + '%';
-  }
-}
-
-// ---------- driving ----------
-// Steering flips in reverse, like a car, matching the Pi controller.
-// The joystick's distance from centre sets the speed, up to full power at the edge.
-function command() {
-  const s = throttle < 0 ? -steer : steer;
-  return [Math.round(throttle * 100), Math.round(s * 100)];
-}
-
-function setInput(t, s) {
-  const wasActive = active;
-  throttle = t; steer = s;
-  active = t !== 0 || s !== 0;
-  const [ct, cs] = command();
-  showWheels(ct, cs);
-  if (active) send(`drive ${ct} ${cs}`);
-  else if (wasActive) send('stop');
-}
-
-// Keep sending while driving so the car's 400 ms safety timeout never trips.
-setInterval(() => { if (active) { const [ct, cs] = command(); send(`drive ${ct} ${cs}`); } }, 100);
 setInterval(() => send(`ping ${Math.round(performance.now())}`), 1000);
-
-// ---------- joystick ----------
-function moveKnob(x, y) { knob.style.transform = `translate(${x}px, ${y}px)`; }
-function fromPointer(e) {
-  const r = pad.getBoundingClientRect(), radius = r.width / 2 - knob.offsetWidth / 4;
-  let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
-  const d = Math.hypot(x, y);
-  if (d > radius) { x *= radius / d; y *= radius / d; }
-  moveKnob(x, y);
-  let t = -y / radius, s = x / radius;
-  // Snap to straight lines near the axes so a slightly off-center thumb doesn't stall one wheel.
-  const angle = Math.atan2(Math.abs(x), Math.abs(y)), snap = 0.2;
-  if (angle < snap) s = 0;
-  if (angle > Math.PI / 2 - snap) t = 0;
-  const dead = 0.08;
-  setInput(Math.abs(t) < dead ? 0 : t, Math.abs(s) < dead ? 0 : s);
-}
-function releasePad() { pad.classList.remove('active'); moveKnob(0, 0); setInput(0, 0); }
-pad.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  try { pad.setPointerCapture(e.pointerId); } catch {}
-  pad.classList.add('active'); buzz(8); fromPointer(e);
-});
-pad.addEventListener('pointermove', e => { if (pad.classList.contains('active')) fromPointer(e); });
-pad.addEventListener('pointerup', releasePad);
-pad.addEventListener('pointercancel', releasePad);
-
-// ---------- keyboard ----------
-const held = new Set();
-const keyMap = { ArrowUp:'f', w:'f', ArrowDown:'b', s:'b', ArrowLeft:'l', a:'l', ArrowRight:'r', d:'r' };
-const keyOf = e => keyMap[e.key.length === 1 ? e.key.toLowerCase() : e.key];
-function fromKeys() { setInput((held.has('f') ? 1 : 0) - (held.has('b') ? 1 : 0), (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0)); }
-function stopAll() { held.clear(); releasePad(); send('stop'); }
-document.addEventListener('keydown', e => {
-  if (e.key === ' ') { e.preventDefault(); stopAll(); return; }
-  const k = keyOf(e);
-  if (!k) return;
-  e.preventDefault(); held.add(k); fromKeys();
-});
-document.addEventListener('keyup', e => { const k = keyOf(e); if (k) { held.delete(k); fromKeys(); } });
-
-window.addEventListener('blur', stopAll);
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
-
-// ---------- camera ----------
-// The camera is on the Pi, which streams it over WebRTC. Post an offer to the Pi and play the
-// answer's track; retry while the Pi is off. ?pi=<host> for a Pi with another name.
-const PI = new URLSearchParams(location.search).get('pi') || 'pi.local';
-function initVideo() {
-  const box = $('screen'), el = $('cam');
-  let pc, retry;
-  async function start() {
-    clearTimeout(retry);
-    if (pc) pc.close();
-    const mine = pc = new RTCPeerConnection();
-    const tr = pc.addTransceiver('video', { direction:'recvonly' });
-    // Play frames as soon as they arrive instead of building up a smoothing buffer.
-    if ('jitterBufferTarget' in tr.receiver) tr.receiver.jitterBufferTarget = 0;
-    pc.ontrack = e => { el.srcObject = new MediaStream([e.track]); el.play().catch(() => {}); };
-    pc.onconnectionstatechange = () => {
-      if (mine === pc && ['failed', 'disconnected', 'closed'].includes(pc.connectionState)) again();
-    };
-    try {
-      await pc.setLocalDescription(await pc.createOffer());
-      await new Promise(done => {
-        if (pc.iceGatheringState === 'complete') return done();
-        pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && done());
-        setTimeout(done, 1500);
-      });
-      // text/plain keeps this a "simple" cross-site request, so the browser skips the preflight.
-      const res = await fetch(`http://${PI}/webrtc`, { method:'POST', headers:{ 'Content-Type':'text/plain' }, body:pc.localDescription.sdp });
-      if (!res.ok) throw new Error(await res.text());
-      await pc.setRemoteDescription({ type:'answer', sdp:await res.text() });
-      $('camHint').textContent = 'Starting the camera…';
-    } catch { $('camHint').textContent = `Pi not found at ${PI}`; again(); }
-  }
-  function again() { box.classList.remove('live'); $('liveTxt').textContent = 'NO VIDEO'; clearTimeout(retry); retry = setTimeout(start, 3000); }
-  el.addEventListener('playing', () => { box.classList.add('live'); $('liveTxt').textContent = 'LIVE'; });
-  start();
-}
-
-// ---------- turning the camera ----------
-// Drag left or right on the picture to turn the camera; double-tap to face ahead again.
-function initLook() {
-  const box = $('screen');
-  let look = 0, from = 0, startX = null, moved = false, lastTap = 0, timer = 0;
-  // At most 20 commands a second, always ending on the newest position.
-  const turn = v => {
-    look = Math.max(-100, Math.min(100, v));
-    if (!timer) timer = setTimeout(() => { timer = 0; send(`look ${Math.round(look)}`); }, 50);
-  };
-  box.addEventListener('pointerdown', e => {
-    if (startX !== null) return;
-    try { box.setPointerCapture(e.pointerId); } catch {}
-    startX = e.clientX; from = look; moved = false;
-  });
-  box.addEventListener('pointermove', e => {
-    if (startX === null) return;
-    const dx = e.clientX - startX;
-    if (Math.abs(dx) > 6) moved = true;
-    if (moved) turn(from + dx / box.clientWidth * 200);
-  });
-  box.addEventListener('pointerup', e => {
-    if (startX !== null && !moved) {
-      if (e.timeStamp - lastTap < 350) { buzz(8); turn(0); }
-      lastTap = e.timeStamp;
-    }
-    startX = null;
-  });
-  box.addEventListener('pointercancel', () => { startX = null; });
-}
-
 connect();
-initVideo();
-initLook();
 </script>
 </body>
 </html>

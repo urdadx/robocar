@@ -81,6 +81,7 @@ type Status struct {
 		Online bool   `json:"online"`
 		RTT    int    `json:"rtt"`
 		Host   string `json:"host"`
+		Look   int    `json:"look"`
 	} `json:"car"`
 	Cam struct {
 		Online bool `json:"online"`
@@ -93,7 +94,7 @@ type Status struct {
 
 func currentStatus(car *Car, cam *Camera) Status {
 	s := Status{Type: "status"}
-	s.Car.Online, s.Car.RTT, s.Car.Host = car.Online(), car.RTT(), car.Host()
+	s.Car.Online, s.Car.RTT, s.Car.Host, s.Car.Look = car.Online(), car.RTT(), car.Host(), car.Look()
 	s.Cam.Online, s.Cam.FPS = cam.Live(), cam.FPS()
 	s.Pi.Temp = cpuTemp()
 	return s
@@ -156,7 +157,7 @@ func socketHandler(car *Car, cam *Camera) http.HandlerFunc {
 				}
 			case strings.HasPrefix(msg, "look "):
 				if _, err := fmt.Sscanf(msg, "look %d", &t); err == nil {
-					car.Send(fmt.Sprintf("look %d", clamp(t)))
+					car.Turn(clamp(t))
 				}
 			case msg == "stop":
 				car.Send("stop")

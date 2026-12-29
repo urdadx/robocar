@@ -9,9 +9,12 @@ class Look {
   // position: -100 (left end) to 100 (right end); 0 is straight ahead.
   void set(int position) {
     position = constrain(position, -100, 100);
+    position_ = position;
     target_ = LOOK_CENTER_DEG + (LOOK_INVERT ? -1 : 1) * position * LOOK_RANGE_DEG / 100.0f;
     wanted_ = true;
   }
+
+  int position() const { return position_; }
 
   // Call often from loop(); turns the servo toward the target at LOOK_DEG_PER_SEC.
   void update(float dtSeconds) {
@@ -34,6 +37,7 @@ class Look {
   void write() { ledcWrite(PIN_LOOK, (500 + angle_ * 1900 / 180) * 65536 / 20000); }
 
   volatile bool wanted_ = false;
+  volatile int position_ = 0;
   volatile float target_ = LOOK_CENTER_DEG;
   bool attached_ = false;
   float angle_ = LOOK_CENTER_DEG;

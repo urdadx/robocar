@@ -1,5 +1,5 @@
-/* Inter (SIL OFL 1.1, rsms.me/inter), served by the Pi so it works without internet. */
-@font-face { font-family:"Inter"; src:url("/fonts/InterVariable.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap; }
+/* Inter (SIL OFL 1.1, rsms.me/inter), cut down to Latin characters, served by the Pi so it works without internet. */
+@font-face { font-family:"Inter"; src:url("/fonts/Inter-latin.woff2") format("woff2"); font-weight:100 900; font-style:normal; font-display:swap; }
 @font-face { font-family:"Roguepunk"; src:url("/fonts/Roguepunk.ttf") format("truetype"); font-display:swap; }
 :root {
   --bg:#ffffff; --surface:#f5f5f2; --line:#ebebe6; --text:#1b1b1f; --muted:#7c7c84;
@@ -94,10 +94,15 @@ button:focus-visible, input:focus-visible, #pad:focus-visible { outline:3px soli
 
 /* Ribbed wheel over the bottom of the picture, shown only while the camera is being turned.
    The yellow notch shows where the camera points. */
-.look { --roll:calc(var(--look, 0) * .6px); position:absolute; left:50%; bottom:calc(var(--in) + 12px); width:150px; height:32px; z-index:3; border-radius:10px; overflow:hidden;
+.look, .look-deg { --roll:calc(var(--look, 0) * .6px); }
+.look { position:absolute; left:50%; bottom:calc(var(--in) + 12px); width:150px; height:32px; z-index:3; border-radius:10px; overflow:hidden;
   opacity:0; transform:translate(-50%, 6px); transition:opacity .2s, transform .2s; pointer-events:none; border:3px solid #17171b;
   background:repeating-linear-gradient(90deg, #4a4a55 0 2px, #2b2b32 2px 7px, #101013 7px 10px) var(--roll) 0; box-shadow:0 2px 10px rgba(0,0,0,.45); }
 .look.on, .look:focus-visible { opacity:1; transform:translate(-50%, 0); }
+.look-deg { position:absolute; left:50%; bottom:calc(var(--in) + 50px); z-index:3; padding:4px 9px; border-radius:999px; background:rgba(15,15,18,.75);
+  color:#fff; font-size:13px; font-weight:800; line-height:1.1; white-space:nowrap; font-variant-numeric:tabular-nums;
+  opacity:0; transform:translate(calc(var(--roll) - 50%), 6px); transition:opacity .2s; pointer-events:none; }
+.look.on + .look-deg, .look:focus-visible + .look-deg { opacity:1; transform:translate(calc(var(--roll) - 50%), 0); }
 .look:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 .look::before { content:""; position:absolute; inset:0;   /* darker towards the ends, so it looks round */
   background:linear-gradient(90deg, rgba(0,0,0,.8), transparent 32% 68%, rgba(0,0,0,.8)), linear-gradient(180deg, rgba(255,255,255,.16), transparent 45%, rgba(0,0,0,.35)); }

@@ -10,7 +10,7 @@ PI     ?= wahabspi
 # The title font, built into the firmware from the same git-ignored file the Pi serves.
 FONT := server/web/fonts/Roguepunk.ttf
 
-build: $(if $(wildcard $(FONT)),$(SKETCH)/font.h)
+build: $(SKETCH)/controls.h $(if $(wildcard $(FONT)),$(SKETCH)/font.h)
 	$(CLI) compile --fqbn $(FQBN) --build-path build $(SKETCH)
 
 flash: build
@@ -33,6 +33,11 @@ $(SKETCH)/font.h: $(FONT)
 	@echo "#include <stdint.h>" >> $@
 	@echo "#include <stddef.h>" >> $@
 	xxd -i -n TITLE_FONT $< | sed 's/^unsigned char/const uint8_t/; s/^unsigned int/const size_t/' >> $@
+
+# The page controls, shared by the Pi's page and the ESP32's.
+$(SKETCH)/controls.h: server/web/controls.js
+	@{ echo "// Generated from $< by make."; echo "#pragma once"; \
+	  echo 'const char CONTROLS_JS[] = R"controls('; cat $<; echo ')controls";'; } > $@
 
 # Build the Pi server and install it on the Pi; it starts now and on every boot.
 pi:

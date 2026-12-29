@@ -23,6 +23,7 @@ type Car struct {
 	conn   *websocket.Conn
 	online atomic.Bool
 	rttMs  atomic.Int64
+	look   atomic.Int64 // where the camera points, -100..100
 }
 
 func NewCar(host string) *Car { return &Car{host: host} }
@@ -30,6 +31,7 @@ func NewCar(host string) *Car { return &Car{host: host} }
 func (c *Car) Host() string { return c.host }
 func (c *Car) Online() bool { return c.online.Load() }
 func (c *Car) RTT() int     { return int(c.rttMs.Load()) }
+func (c *Car) Look() int    { return int(c.look.Load()) }
 
 // Run connects to the car and reconnects whenever the link drops.
 func (c *Car) Run(ctx context.Context) {
@@ -92,8 +94,16 @@ func (c *Car) session(ctx context.Context, start time.Time) error {
 		var n int64
 		if _, err := fmt.Sscanf(string(data), "pong %d", &n); err == nil {
 			c.rttMs.Store(time.Since(start).Milliseconds() - n)
+		} else if _, err := fmt.Sscanf(string(data), "look %d", &n); err == nil {
+			c.look.Store(n)
 		}
 	}
+}
+
+// Turn points the camera and remembers where, so a page that loads later knows.
+func (c *Car) Turn(position int64) {
+	c.look.Store(position)
+	c.Send(fmt.Sprintf("look %d", position))
 }
 
 // Send writes one command to the car. It drops the command if the car is offline.
