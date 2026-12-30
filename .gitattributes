@@ -1,0 +1,2 @@
+# The firmware headers are C++; GitHub guesses C for some of them.
+*.h linguist-language=C++
