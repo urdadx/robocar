@@ -110,7 +110,7 @@ window.initControls = ({ send, maxSpeed = () => 100, screen, webrtcUrl, onVideo 
   // ---------- turning the camera ----------
   // Drag the picture sideways; double-tap to face ahead again. The Pi's page also has a wheel
   // (#look) with the angle above it (#lookDeg) on the picture, shown only during a drag.
-  const LOOK_DEG = 60;   // how far the camera turns each way; LOOK_RANGE_DEG in config.h
+  const LOOK_DEG = 80;   // how far the camera turns each way; LOOK_RANGE_DEG in config.h
   const wheel = $('look'), label = $('lookDeg');
   let look = 0, lookTimer = 0, lookAt = -Infinity, dragId = null, startX = 0, from = 0, moved = false, lastTap = 0, hide = 0;
   function showLook(v) {

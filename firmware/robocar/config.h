@@ -35,7 +35,7 @@ constexpr float RAMP_PER_SEC = 600.0f;
 // Camera servo. Set LOOK_INVERT if it turns the wrong way; lower the range if the ribbon pulls.
 constexpr bool LOOK_INVERT = false;
 constexpr float LOOK_CENTER_DEG = 90;
-constexpr float LOOK_RANGE_DEG = 60;  // each way from the centre; LOOK_DEG in controls.js shows it
+constexpr float LOOK_RANGE_DEG = 80;  // each way from the centre; LOOK_DEG in controls.js shows it
 constexpr float LOOK_DEG_PER_SEC = 120;
 // Motors stop if no command arrives for this long.
 constexpr uint32_t COMMAND_TIMEOUT_MS = 400;
