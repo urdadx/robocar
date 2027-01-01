@@ -18,9 +18,9 @@
 <!-- Joystick art: Kenney "Mobile Controls" (CC0), www.kenney.nl. Kept in the DOM, not display:none, so gradients render. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="gPad" gradientUnits="userSpaceOnUse" x1="-819.2" x2="819.2" gradientTransform="matrix(0 0.078125 -0.078125 0 64 64)"><stop offset="0" stop-color="#333341"/><stop offset="1" stop-color="#1E1E23"/></linearGradient>
-    <linearGradient id="gNub0" gradientUnits="userSpaceOnUse" x1="-819.2" x2="819.2" gradientTransform="matrix(0 0.0390625 -0.0390625 0 32 32)"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E2D2"/></linearGradient>
-    <linearGradient id="gNub1" gradientUnits="userSpaceOnUse" x1="-819.2" x2="819.2" gradientTransform="matrix(0 -0.0390625 -0.0390625 0 32 32)"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E7E2D2"/></linearGradient>
+    <linearGradient id="gPad" x2="0" y2="1"><stop offset="0" stop-color="#333341"/><stop offset="1" stop-color="#1E1E23"/></linearGradient>
+    <linearGradient id="gNub0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfc9ba"/></linearGradient>
+    <linearGradient id="gNub1" x2="0" y2="1"><stop offset="0" stop-color="#e4dfd2"/><stop offset=".6" stop-color="#f6f3ea"/><stop offset="1" stop-color="#fffdf8"/></linearGradient>
   </defs>
 </svg>
 
@@ -48,14 +48,14 @@
       <div class="stick">
         <div id="pad" tabindex="0" role="application" aria-label="Drive joystick. Arrow keys or W A S D also drive; Space stops.">
           <svg viewBox="0 0 128 128" aria-hidden="true">
-            <path fill="url(#gPad)" d="M128 64Q128 90.5 109.25 109.25 90.5 128 64 128 37.5 128 18.75 109.25 7.45 97.95 2.95 83.8 0 74.5 0 64 0 53.5 2.95 44.2 7.45 30.05 18.75 18.75 37.5 0 64 0 90.5 0 109.25 18.75 128 37.5 128 64M105 23Q88 6 64 6 40 6 23 23 6 40 6 64 6 88 23 105 40 122 64 122 88 122 105 105 122 88 122 64 122 40 105 23"/>
-            <path fill="#1E1E23" stroke="#151519" d="M105 23Q122 40 122 64 122 88 105 105 88 122 64 122 40 122 23 105 6 88 6 64 6 40 23 23 40 6 64 6 88 6 105 23"/>
+            <circle cx="64" cy="64" r="64" fill="url(#gPad)"/>
+            <circle cx="64" cy="64" r="58" fill="#1E1E23" stroke="#151519"/>
             <g fill="#3a3a48"><path d="M59 106h10l-5 7z"/><path d="M59 22h10l-5-7z"/><path d="M22 59v10l-7-5z"/><path d="M106 59v10l7-5z"/></g>
           </svg>
           <div id="knob">
             <svg viewBox="0 0 64 64" aria-hidden="true">
-              <path fill="url(#gNub0)" d="M32 61Q44 61 52.5 52.5 61 44 61 32 61 20 52.5 11.5 44 3 32 3 20 3 11.5 11.5 3 20 3 32 3 44 11.5 52.5 20 61 32 61M64 32Q64 45.25 54.6 54.6 45.25 64 32 64 18.75 64 9.35 54.6 0 45.25 0 32 0 18.75 9.35 9.35 18.75 0 32 0 45.25 0 54.6 9.35 64 18.75 64 32"/>
-              <path fill="url(#gNub1)" stroke="#fff" d="M32 61Q20 61 11.5 52.5 3 44 3 32 3 20 11.5 11.5 20 3 32 3 44 3 52.5 11.5 61 20 61 32 61 44 52.5 52.5 44 61 32 61"/>
+              <circle cx="32" cy="32" r="32" fill="url(#gNub0)"/>
+              <circle cx="32" cy="32" r="28.5" fill="url(#gNub1)" stroke="#fff" stroke-opacity=".8"/>
             </svg>
           </div>
         </div>
